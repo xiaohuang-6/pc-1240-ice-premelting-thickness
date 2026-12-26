@@ -1,0 +1,51 @@
+{
+  "afm_kelvin_rK_1K_nm": 62.221,
+  "biref_dA_over_A_iso0": 0.004577,
+  "biref_dh_bp_nm": 0.001265,
+  "claim_type": "partial_result",
+  "droplet_bias_fd1e3_hd10um_nm": 10.999,
+  "ellip_bias_per_nm_rough_nm": -3.3835,
+  "facet_max_sig_0p1nm_5sig_nm": 0.01414,
+  "gibbs_ratio_li_lv": 0.083154,
+  "gibbs_zG_over_hint": 1.090695,
+  "kk_A_iwa_zJ": 9.5602,
+  "kk_max_rel_err_w": 0.01911,
+  "kk_zero_crossing_nm": 773.32,
+  "minimal_hayashi_dT_sp_mK": 92.358,
+  "minimal_hayashi_g_mJm2": -0.1363,
+  "minimal_hayashi_he_nm": 1.1607,
+  "minimal_hayashi_psp_ratio": 1.000895,
+  "minimal_hayashi_theta_deg": 3.44,
+  "minimal_retarded_he_nm": 1.17091,
+  "minimal_retarded_theta_deg": 3.225,
+  "mk_T_eq_K": 273.159996,
+  "nonret_dft_iwa_zJ": 2.3156,
+  "nonret_fiedler_iwa_zJ": 11.1607,
+  "nonret_hayashi_iwa_zJ": 9.5866,
+  "nonret_hayashi_waw_zJ": 52.9539,
+  "nonret_hayashi_wia_zJ": -7.5933,
+  "nonret_heller_iwa_zJ": 7.8726,
+  "problem": "PC-001240",
+  "retarded_mp_rel_err": "3.754e-16",
+  "retarded_zc_dft_nm": 163.58,
+  "retarded_zc_fiedler_nm": 906.02,
+  "retarded_zc_hayashi_nm": 742.86,
+  "retarded_zc_heller_nm": 806.13,
+  "retarded_zc_wia_nm": 703.22,
+  "static_waw_li3_vs_lin_zJ": [
+    3.2024,
+    2.7031
+  ],
+  "tip4p_basal_hay_mins_nm": [
+    1.3932,
+    1.1851
+  ],
+  "tip4p_facet_diff_mean_nm": 0.05854,
+  "tip4p_fs_rms_bp_nm": [
+    0.04724,
+    0.05449
+  ],
+  "tip4p_prism_hay_min_nm": 1.1579,
+  "uv_sym_flip_frac": 0.04946,
+  "wettlaufer_0p1_0p01K_nm": 18.601
+}

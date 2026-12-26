@@ -1,0 +1,271 @@
+# Operational Thickness, Certified Lifshitz Dispersion Bounds, and Facet Resolvability for Equilibrium Ice Premelting Layers (`PC-1240`)
+
+**Claim type:** Partial result (rigorous theoretical, electrodynamic, thermodynamic, and metrological framework + certified cross-model computation + verbatim primary-source errata audit; does **not** supply new laboratory measurements on pristine single-crystal hexagonal ice Ih along the sublimation line).
+
+**Problem statement (`PC-1240`):** Determine the equilibrium quasi-liquid-film thickness on clean, orientation-identified basal $\{0001\}$ and primary prism $\{10\bar{1}0\}$ faces of hexagonal ice Ih along the ice–vapor sublimation line as $T \to T_t^- = 273.16\,\mathrm{K}$, using a common operational thickness relating each probe's signal to that definition with uncertainty, and assess whether controlled measurements of vapor pressure, surface preparation, and temperature can establish the two curves, their limiting behavior, and any facet difference near $T_t$.
+
+---
+
+## Executive Answer & Scope Boundary
+
+1. **What is established here (rigorously and quantitatively):**
+   - **Common operational thickness & Gibbs offset (Section 1):** Defining $h_{\mathrm{op}}(T, p_v) := \langle z_{\mathrm{lv}}(\mathbf{r}_\parallel) - z_{\mathrm{sl}}(\mathbf{r}_\parallel) \rangle$, the symmetric diffuse-interface identity shows that excess-mass thickness depends by a factor of $(\rho_l - \rho_v)/(\rho_l - \rho_i) = 12.0259$ on the choice of reference plane, placing the Gibbs equimolar dividing plane at $z_G - z_{\mathrm{sl}} = 1.090695\,h_{\mathrm{int}}$ ($9.1\%$ above $z_{\mathrm{lv}}$). Forward transfer kernels and explicit bias/uncertainty bounds are derived for ellipsometry/Brewster reflectometry, glancing-angle X-ray scattering, SFG/ATR-IR, AP-XPS, surface thermal fluctuation spectroscopy, AFM force curves, and heterogeneous droplet contamination.
+   - **Dispersion forces & triple-point limit across five dielectric models (Section 2):** Exact full-spectrum retarded and non-retarded Dzyaloshinskii–Lifshitz–Pitaevskii (DLP) Matsubara summations certified in 160-bit Arb (`python-flint 0.9.0`) and cross-checked against 40-dps `mpmath` (max relative error $1.152 \times 10^{-15}$) establish $A_{\mathrm{iwa}}(0) > 0$ across **all five** parameterizations: DFT (PBE/GW-RPA) $2.3156\,\mathrm{zJ}$, Heller-CSF $7.8726\,\mathrm{zJ}$, Hayashi-CSF $9.5866\,\mathrm{zJ}$, exact Kramers–Kronig Hayashi×Ice $9.5602\,\mathrm{zJ}$, and Fiedler et al. (2020)×Ice-LM $11.1607\,\mathrm{zJ}$. Consequently, van der Waals forces **oppose** complete surface melting for all $h < h^*$, where the exact retarded sign-reversal distance is $h^* = 742.86\,\mathrm{nm}$ (Hayashi-CSF), $773.32\,\mathrm{nm}$ (Hayashi-KK), $806.13\,\mathrm{nm}$ (Heller), $906.02\,\mathrm{nm}$ (Fiedler×Ice), and $163.58\,\mathrm{nm}$ (DFT).
+   - **UV sensitivity & uniaxial birefringence facet bound (Section 2.4–2.5):** A symmetric $\pm 4.946\%$ opposite error between $\varepsilon_w(i\xi)$ and $\varepsilon_i(i\xi)$ for $\hbar\xi \ge 7\,\mathrm{eV}$ flips $A_{\mathrm{iwa}}(0)$ negative, quantitatively explaining the sign reversal of Elbaum & Schick (1991). Exact uniaxial Lifshitz evaluation for birefringent ice Ih ($\Delta n = +0.0014$) yields $A_{\mathrm{iwa}}^{\mathrm{basal}} < A_{\mathrm{iwa}}^{\mathrm{prism}}$ by only $0.458\%$ ($0.946\%$ including static anisotropy), producing $\Delta h_{\mathrm{bp}} = +0.0013\,\mathrm{nm}$ ($1.3\,\mathrm{pm}$). Thus, **optical anisotropy cannot generate a measurable facet difference**; any resolvable difference must stem from short-range structural packing and facet roughening.
+   - **Equilibrium curves, crossover, impurities & facet resolvability (Section 3):** Coupling exact Murphy–Koop (2005) sublimation–condensation thermodynamics with short-range forces plus DLP tails predicts finite equilibrium triple-point thicknesses $h_e(T_t) \approx 1.16\text{–}1.68\,\mathrm{nm}$ (contact angles $\theta_e \approx 1.29^\circ\text{–}3.45^\circ$), with an extreme spinodal instability window $p_{\mathrm{sp}}/p_{\mathrm{wv}} = 1.000895$ ($\delta T_{\mathrm{sp}} = 92.4\,\mathrm{mK}$, shrinking to $10.0\text{–}12.3\,\mathrm{mK}$ under DFT). The apparent power-law exponent $\beta_{\mathrm{eff}} = -d\ln h / d\ln|\Delta T|$ of the non-diverging minimal model sweeps through $0.429$ ($-50\,\mathrm{K}$) $\to 0.279$ ($-10\,\mathrm{K}$) $\to 0.144$ ($-1\,\mathrm{K}$) $\to 8.9 \times 10^{-5}$ ($-0.1\,\mathrm{mK}$), mimicking a $(-\Delta T)^{-1/3}$ divergence over experimental windows without actually diverging.
+   - **Experimental answer:** **Yes in principle, not yet achieved in existing data.** Controlled experiments *can* determine both curves and resolve a facet difference of $\Delta h_{\mathrm{bp}} \sim 0.1\text{–}0.2\,\mathrm{nm}$ **only if** they simultaneously achieve (i) pristine vapor-grown single-crystal basal and prism facets with $< 0.01\,\mu\mathrm{mol\,m^{-2}}$ ionic contamination ($< 0.006\,\mathrm{ions\,nm^{-2}}$) and $< 0.003\,\mathrm{mC\,m^{-2}}$ uncompensated surface charge, (ii) temperature stability and thermal-gradient suppression $\delta T \ll 10\,\mathrm{mK}$ (equivalently vapor-pressure control $\delta p_v/p_v \ll 10^{-4}$, i.e., $< 0.06\,\mathrm{Pa}$ near $T_t$), (iii) direct in situ surface imaging to bound condensed-droplet area fraction $f_d \ll 10^{-5}$ alongside quantitative depth profiling, and (iv) per-facet operational thickness uncertainty $\sigma_h \le 0.014\,\mathrm{nm}$ ($5\sigma$) or $0.024\,\mathrm{nm}$ ($3\sigma$) to resolve $\Delta h_{\mathrm{bp}} = 0.10\,\mathrm{nm}$ ($0.028\,\mathrm{nm}$ / $0.047\,\mathrm{nm}$ for $0.20\,\mathrm{nm}$).
+2. **What remains open (why this is a partial result):** No new laboratory experiment is reported here; the true short-range structural potential $g_{\mathrm{sr}}(h)$ (including the $\sim 9\,\mathrm{nm}$ thick film reported under supersaturated droplets by Murata et al. 2016 and the mismatch between $\lesssim 1\,\mathrm{Pa}$ theoretical and several-Pa experimental kinetic-boundary separations), exact ice bulk/surface proton-defect charge regulation, and the discrepancy between $\sim 0.6^\circ\text{–}2.3^\circ$ vapor-condensed droplets and $\sim 12^\circ$ deposited millimeter droplets remain unresolved experimentally.
+
+---
+
+## 1. Common Operational Thickness and Probe-Transfer Relations
+
+### 1.1 Exact Dividing-Surface Definition and Gibbs Excess Theorem
+
+Following Benet et al. (2019) and Llombart et al. (2020), we represent the fluctuating premelted interface by two single-valued height fields parallel to the crystal plane $\mathbf{r}_\parallel = (x,y)$: the ice–film boundary $z_{\mathrm{sl}}(\mathbf{r}_\parallel)$ and the film–vapor boundary $z_{\mathrm{lv}}(\mathbf{r}_\parallel)$. The **common operational thickness** is
+
+$$h_{\mathrm{op}}(T, p_v) := \bigl\langle z_{\mathrm{lv}}(\mathbf{r}_\parallel) - z_{\mathrm{sl}}(\mathbf{r}_\parallel) \bigr\rangle.$$
+
+In molecular simulations, $h_{\mathrm{op}}$ is distinct from the mass-equivalent thickness $h_m = \frac{1}{2} N_{\mathrm{liq}} / (A \rho_l)$ (which divides total liquid-like molecule count by bulk liquid density $\rho_l$, ignoring packing voids and order-parameter cutoff bias, e.g. $\bar{q}_6$ vs. CHILL+ vs. PTM RMSD).
+
+**Proposition 1 (Diffuse-Interface Gibbs Excess Identity).** Consider a planar three-phase density profile built from symmetric odd-sigmoid transitions of arbitrary finite widths $\xi_{\mathrm{sl}}, \xi_{\mathrm{lv}} > 0$ centered at $z_{\mathrm{sl}}$ and $z_{\mathrm{lv}}$ with $h_{\mathrm{int}} = z_{\mathrm{lv}} - z_{\mathrm{sl}}$:
+
+$$\rho(z) = \rho_i + \frac{\rho_l - \rho_i}{2}\!\left[1 + \tanh\!\left(\frac{z - z_{\mathrm{sl}}}{\xi_{\mathrm{sl}}}\right)\right] + \frac{\rho_v - \rho_l}{2}\!\left[1 + \tanh\!\left(\frac{z - z_{\mathrm{lv}}}{\xi_{\mathrm{lv}}}\right)\right].$$
+
+*Proof.* Because $1 + \tanh(u) - 2\Theta(u)$ is an odd, exponentially decaying function of $u$ on $(-\infty, \infty)$, its integral over $\mathbb{R}$ vanishes identically (explicitly, $\int_{-\infty}^0 \frac{1+\tanh(u)}{2}\,du = \int_0^\infty \frac{1-\tanh(u)}{2}\,du = \frac{\ln 2}{2}$). Therefore, the mass integral over $[-L, L]$ (as $L \to \infty$) equals that of the sharp-kink slab:
+
+$$\int_{-L}^{L}\rho(z)\,dz = \rho_i(z_{\mathrm{sl}} + L) + \rho_l h_{\mathrm{int}} + \rho_v(L - z_{\mathrm{lv}}) + O(e^{-2h_{\mathrm{int}}/\xi}).$$
+
+Comparing against a two-phase ice–vapor reference step placed at $z_0$ yields three exact operational consequences (evaluated at $\rho_l = 999.84\,\mathrm{kg\,m^{-3}}$, $\rho_i = 916.70\,\mathrm{kg\,m^{-3}}$, $\rho_v = 0.00485\,\mathrm{kg\,m^{-3}}$ at $T_t = 273.16\,\mathrm{K}$):
+
+1. Excess mass relative to $z_0 = z_{\mathrm{sl}}$: $\Gamma_{\mathrm{ex}}(z_{\mathrm{sl}}) = (\rho_l - \rho_v) h_{\mathrm{int}}$.
+2. Excess mass relative to $z_0 = z_{\mathrm{lv}}$: $\Gamma_{\mathrm{ex}}(z_{\mathrm{lv}}) = (\rho_l - \rho_i) h_{\mathrm{int}}$.
+3. **Reference-plane amplification factor:** $\Gamma_{\mathrm{ex}}(z_{\mathrm{lv}})/\Gamma_{\mathrm{ex}}(z_{\mathrm{sl}}) = (\rho_l - \rho_i)/(\rho_l - \rho_v) = 0.083154$ (a **$12.0259\times$** difference).
+4. **Gibbs equimolar dividing surface ($\Gamma_{\mathrm{ex}}(z_G) = 0$):**
+
+$$z_G - z_{\mathrm{sl}} = \frac{\rho_l - \rho_v}{\rho_i - \rho_v}\,h_{\mathrm{int}} = 1.090695\,h_{\mathrm{int}}.$$
+
+Because $\rho_l > \rho_i$ (water's density anomaly), the Gibbs equimolar plane lies **$9.07\%$ above** the film–vapor dividing surface $z_{\mathrm{lv}}$ (whereas for normal solids with $\rho_l < \rho_s$, it lies below). $\square$
+
+### 1.2 Probe-Specific Forward Transfer Kernels and Bias/Uncertainty Budgets
+
+| Probe (representative study) | Measured observable | Forward map to $h_{\mathrm{op}}$ | Dominant systematic bias / uncertainty |
+| :--- | :--- | :--- | :--- |
+| **Ellipsometry / Brewster reflectometry** (Beaglehole & Nason 1980; Furukawa et al. 1987; Elbaum et al. 1993) | Brewster ellipticity $\rho_B = \operatorname{Im}(r_p/r_s)\big|_{\theta_B}$ | Drude integral $\rho_B = \frac{\pi}{\lambda}\frac{\sqrt{\varepsilon_i+\varepsilon_v}}{\varepsilon_i-\varepsilon_v}\int \frac{(\varepsilon(z)-\varepsilon_i)(\varepsilon(z)-\varepsilon_v)}{\varepsilon(z)}\,dz = \frac{\pi}{\lambda}\frac{\sqrt{\varepsilon_i+\varepsilon_v}}{\varepsilon_i-\varepsilon_v} J_w h_{\mathrm{op}}$ | $n_w = 1.333, n_i = 1.309 \implies J_w = 0.02772$. A $\Delta n_{\mathrm{QLL}} = \pm 0.005$ shift biases $h$ by **$+22.2\% / -21.8\%$**. A diffuse ice–vapor roughness layer ($\varepsilon_{\mathrm{mid}} = \frac{1}{2}(\varepsilon_i+\varepsilon_v)$) has $J_{\mathrm{rough}} = -0.09380$, producing **$-3.3835\,\mathrm{nm}$ per nm** of effective mixing width (opposite sign!). |
+| **Glancing-angle X-ray scattering** (Lied et al. 1994; Dosch et al. 1995, 1996) | Bragg/CTR intensity $I(\alpha_i)$ and liquid diffuse halo | Attenuation $I/I_0 \sim e^{-2h_{\mathrm{op}}/\Lambda(\alpha_i)}$ with evanescent depth $\Lambda(\alpha_i) = \lambda/(4\pi\operatorname{Im}\sqrt{\sin^2\alpha_i - \sin^2\alpha_c})$ | Sensitive to orientational/translational disorder depth (includes disordered ice Ih bilayers, shifting $z_{\mathrm{sl}}$ downward relative to $\rho_l$-based $h_{\mathrm{op}}$), surface miscut/steps, and X-ray beam heating/radiation damage. |
+| **AP-XPS (O 1s core level)** (Bluhm et al. 2002) | Ratio $R = I_{\mathrm{QLL}}/I_{\mathrm{ice}}$ | Homogeneous overlayer: $R = \exp\!\bigl(h_{\mathrm{op}}/(\lambda_{\mathrm{IMFP}}\cos\theta)\bigr) - 1 \implies h_{\mathrm{op}} = \lambda_{\mathrm{eff}}\ln(1+R)$, $\sigma_h = \lambda_{\mathrm{eff}}\sigma_R/(1+R)$ | With $\lambda = 1.0\,\mathrm{nm}, \theta = 0^\circ$: $R = 0.649$ ($0.5\,\mathrm{nm}$), $1.718$ ($1.0\,\mathrm{nm}$), $6.389$ ($2.0\,\mathrm{nm}$), $147.4$ ($5.0\,\mathrm{nm}$). A $10\%$ relative error in $R$ yields $\sigma_h = 0.039, 0.063, 0.086, 0.099\,\mathrm{nm}$. At $\theta = 60^\circ$, $R = 2.20\times 10^4$ at $5\,\mathrm{nm}$ (signal saturates). Assumes sharp ice/QLL chemical shift & negligible electron-beam desorption. |
+| **Sum-frequency generation (SFG)** (Sánchez et al. 2017; Nagata et al. 2019; `arXiv:2410.19980`) | Resonant $\chi^{(2)}_{\mathrm{eff}}(\omega)$ OH stretch | $\chi^{(2)} = \int \langle \alpha^{(2)}(z)\rangle_{\mathrm{orient}}\,dz$ (odd under inversion: cancels in centrosymmetric bulk liquid!) | Probes **broken-inversion-symmetry layers** (outermost ~1–2 bilayers at film–vapor plus thin ice–film interface), **saturating** once $h_{\mathrm{op}} \gtrsim 2\text{–}3$ bilayers; non-resonant interference, phase retrieval, and local-field corrections limit absolute thickness precision without MD spectral synthesis. |
+| **ATR-IR spectroscopy** (Sadtchenko & Ewing 2002) | Spectral fraction $f_l$ of liquid-like OH band | $h_{\mathrm{op}} \approx -d_p \ln(1 - f_l)$ (or linear $f_l H_{\mathrm{film}}$ for thin films $H_{\mathrm{film}} \ll d_p$) | Measures **interfacial** + **surface** melting simultaneously on a solid substrate (e.g., Ge prism), confounding ice–Ge premelting with ice–vapor premelting unless separated by thickness variation. |
+| **Surface thermal fluctuation spectroscopy** (Mitsui & Aoki 2019) | Capillary-wave damping spectrum $\Gamma(q)$ | Lubrication limit ($qh \ll 1$): $\Gamma(q) = \frac{\gamma_{\mathrm{lv}} h_{\mathrm{op}}^3}{3\eta_{\mathrm{eff}}} q^4$ | Measures $h_{\mathrm{op}}/\eta_{\mathrm{eff}}^{1/3}$: a $10\times$ viscosity error ($\eta_{\mathrm{eff}} \neq \eta_{\mathrm{bulk}}$) biases $h_{\mathrm{op}}$ by $10^{1/3} = 2.15\times$. Requires independent viscosity calibration and clean (no-impurity) surface. |
+| **AFM force-distance curves** (Döppenschmidt & Butt 2000; Pittenger et al. 2001; Constantin et al. 2018) | Snap-in / jump-to-contact distance $d_{\mathrm{jump}}$ | $h_{\mathrm{AFM}} = h_{\mathrm{op}} + \delta h_{\mathrm{cap}} - \delta h_{\mathrm{indent}}$; Kelvin radius $r_K = \frac{\gamma_{\mathrm{lv}}}{\rho_l k_B T \ln(p_{\mathrm{wv}}/p_v)}$ | **Invasive:** Kelvin meniscus radius grows from $3.32\,\mathrm{nm}$ ($-20\,\mathrm{K}$) $\to 6.41\,\mathrm{nm}$ ($-10\,\mathrm{K}$) $\to 12.60\,\mathrm{nm}$ ($-5\,\mathrm{K}$) $\to \mathbf{62.22\,\mathrm{nm}}$ ($-1\,\mathrm{K}$) $\to \mathbf{620.47\,\mathrm{nm}}$ ($-0.1\,\mathrm{K}$). Tip-induced indentation, thermal gradients, and hydrophilic tip chemistry drove earlier tens-to-hundreds-of-nm artifacts (Constantin et al. 2018). |
+| **Heterogeneous droplet bias (any laterally averaging probe)** (Sazaki et al. 2012; Elbaum et al. 1993) | Area-weighted apparent film height $h_{\mathrm{app}}$ | $h_{\mathrm{app}} = (1 - f_d) h_{\mathrm{op}} + f_d h_d$ | For true $h_{\mathrm{op}} = 1.0\,\mathrm{nm}$: $f_d = 10^{-5}, h_d = 10\,\mu\mathrm{m} \Rightarrow h_{\mathrm{app}} = 1.100\,\mathrm{nm}$; $f_d = 10^{-4} \Rightarrow 2.000\,\mathrm{nm}$; **$f_d = 10^{-3} \Rightarrow 10.999\,\mathrm{nm}$**; $f_d = 10^{-2} \Rightarrow 100.990\,\mathrm{nm}$. Only combined thickness + imaging (e.g., Elbaum et al. 1993) isolates uniform films. |
+
+Note also that confocal/optical microscopy of **confined interfaces** (e.g. ice–silica at $10\,\mathrm{MPa}$ in Bore, Persson & Sveinsson 2026, `arXiv:2603.11539v4`, zero-velocity film $5.5\,\mathrm{\AA}$ down to $-89^\circ\mathrm{C}$ and $10\text{–}11\,\mathrm{\AA}$ within $1^\circ\mathrm{C}$ of $T_m$, with TIP4P/Ice + ClayFF thicker than DC-R$^2$SCAN MLIP by median factor $1.6$) measures *interfacial* premelting under external pressure and substrate chemistry, which Baran et al. (2025) prove differs systematically from free ice–vapor premelting except for very hydrophobic walls ($\theta \gtrsim 120^\circ$).
+
+---
+
+## 2. Certified Full-Spectrum Lifshitz–Dzyaloshinskii–Pitaevskii (DLP) Theory
+
+### 2.1 Exact Retarded and Non-Retarded Formulations
+
+The van der Waals interface potential of a liquid film (medium $m$, thickness $h$) separating bulk phases $1$ and $2$ is $g_{1m2}(h) = -A_{1m2}(h)/(12\pi h^2)$, where the exact DLP Hamaker function (non-magnetic media $\mu_i = 1$) at Matsubara frequencies $\omega_n = 2\pi k_B T n / \hbar$ ($\hbar\omega_1 = 0.147901\,\mathrm{eV}$ at $T_t = 273.16\,\mathrm{K}$) is:
+
+$$A_{1m2}(h) = -\frac{3}{2} k_B T \sum_{n=0}^{\infty}{}' \int_{r_n}^{\infty} x \left[\ln\!\bigl(1 - R_{1m2}^M(x,n) e^{-x}\bigr) + \ln\!\bigl(1 - R_{1m2}^E(x,n) e^{-x}\bigr)\right] dx,$$
+
+with $r_n = 2\sqrt{\varepsilon_m(i\omega_n)}\,\omega_n h/c$, $x_i = \sqrt{x^2 + (\varepsilon_i - \varepsilon_m)(2\omega_n h/c)^2}$, $\Delta_{ij}^M = (x_i \varepsilon_j - x_j \varepsilon_i)/(x_i \varepsilon_j + x_j \varepsilon_i)$, $\Delta_{ij}^E = (x_i - x_j)/(x_i + x_j)$, and $R_{1m2}^{M,E} = \Delta_{1m}^{M,E}\Delta_{2m}^{M,E}$. The prime assigns weight $1/2$ to $n=0$.
+
+In the **non-retarded limit** ($h \to 0$) and for the **$n=0$ static term** (exact for all $h$), the integral evaluates analytically to the trilogarithm $\mathrm{Li}_3(y) = \sum_{k=1}^\infty y^k/k^3$:
+
+$$A_{1m2}(0) = \frac{3}{2} k_B T \sum_{n=0}^{\infty}{}' \mathrm{Li}_3\!\bigl(R_{1m2}(i\omega_n)\bigr), \qquad A_{\omega=0} = \frac{3}{4} k_B T\,\mathrm{Li}_3\!\bigl(\Delta_{1m}(0)\Delta_{2m}(0)\bigr).$$
+
+Because $\varepsilon_j(i\xi) - 1 \sim c_j/\xi^2$ at high $\xi$, $R_{1m2}(i\omega_n) = O(n^{-4})$, allowing rigorous $O(N^{-3})$ tail enclosures in 160-bit Arb (`python-flint 0.9.0`, $N = 10{,}000$, tail bound $\le 5.42 \times 10^{-4}\,\mathrm{zJ}$).
+
+### 2.2 Certified Non-Retarded Hamaker Constants Across Five Dielectric Models
+
+Using the published oscillator parameterizations from `arXiv:2205.04078v2` (Tables II–V: Hayashi-CSF, Heller-CSF, Ice-LM, and PBE/GW-RPA DFT, with $\varepsilon_w(0) = 88.2$, $\varepsilon_i(0) = 91.5$) and `arXiv:1912.08118` Table II (Fiedler et al. 2020 cold water at $273.55\,\mathrm{K}$, strictly causal 2-Debye + 5-IR + 11-UV Lorentz model; correcting its table header unit typo $\gamma_j\,[\mathrm{eV}^{-1}] \to [\mathrm{eV}]$):
+
+| Model ($T$) | $A_{\mathrm{waw}}$ (zJ) | $A_{\mathrm{iai}}$ (zJ) | $A_{\mathrm{iaw}}$ (zJ) | $A_{\mathrm{iwa}}$ (zJ) | $A_{\mathrm{wia}}$ (zJ) | $A_{\mathrm{iwi}}$ (zJ) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Hayashi-CSF ($273.15\,\mathrm{K}$, Arb)** | $52.9539 \pm 0.0004$ | $36.1547 \pm 0.0001$ | $43.5789 \pm 0.0002$ | **$9.5866 \pm 0.0002$** | $-7.5933 \pm 0.0001$ | $2.0372 \pm 0.0001$ |
+| Hayashi-CSF (`2205.04078` Table I) | $52.77$ | $36.07$ | $43.46$ | $9.54$ | $-7.58$ | $2.02$ |
+| **Hayashi-CSF ($273.16\,\mathrm{K}$, Arb)** | $52.9540 \pm 0.0004$ | $36.1549 \pm 0.0001$ | $43.5790 \pm 0.0002$ | **$9.5866 \pm 0.0002$** | $-7.5933 \pm 0.0001$ | $2.0372 \pm 0.0001$ |
+| **Heller-CSF ($273.16\,\mathrm{K}$, Arb)** | $50.1827 \pm 0.0001$ | — | — | **$7.8726 \pm 0.00002$** | $-6.5732 \pm 0.00002$ | $1.3483 \pm 0.000003$ |
+| **Hayashi-KK × Ice-KK ($273.16\,\mathrm{K}$)** | — | — | — | **$9.5602$** | — | — |
+| **DFT PBE/GW-RPA ($273.15\,\mathrm{K}$, Arb)** | $34.9029 \pm 0.00005$ | $30.4808 \pm 0.00005$ | $32.6030 \pm 0.00005$ | **$2.3156 \pm 0.000003$** | $-2.1331 \pm 0.000003$ | $0.1880 \pm 0.0000002$ |
+| DFT (`2205.04078` Table I) | $34.93$ | $30.54$ | $32.66$ | $2.30$ | $-2.12$ | $0.19$ |
+| **Fiedler 2020 × Ice-LM ($273.16\,\mathrm{K}$, Arb)** | $55.4367 \pm 0.0005$ | — | — | **$11.1607 \pm 0.0003$** | $-8.5919 \pm 0.0001$ | $2.6299 \pm 0.0002$ |
+
+**Key findings:**
+- **Universal positive sign:** All five models yield $A_{\mathrm{iwa}}(0) \in [2.3156, 11.1607]\,\mathrm{zJ} > 0$, a $4.82\times$ spread that fixes the qualitative physics (**incomplete surface melting**) while remaining the leading theoretical uncertainty in $g(h_e)$ and $\theta_e$.
+- **Exact $n=0$ $\mathrm{Li}_3$ vs. linear approximation:** For `w/a/w` at $273.16\,\mathrm{K}$, $A_{\omega=0}^{\mathrm{Li}_3} = 3.2024\,\mathrm{zJ}$ vs. linear $2.7031\,\mathrm{zJ}$ (**$18.5\%$ error** in Eq. (5) & (7) of `2205.04078v2`, shifting total `w/a/w` from $52.1436$ to $52.9540\,\mathrm{zJ}$). For `i/w/a`, $A_{\omega=0}^{\mathrm{Li}_3} = -0.050665\,\mathrm{zJ}$ vs. linear $-0.050778\,\mathrm{zJ}$ ($0.22\%$).
+- **Empirical point-charge LJ comparison:** Using the sharp-kink formula $A_{1m2}^e = 4\pi^2 \varepsilon \sigma^6 (\rho_1 - \rho_m)(\rho_2 - \rho_m)$ at triple-point densities yields $A_{\mathrm{iwa}}^e = 3.8845$ (TIP4P), $3.9873$ (SPC/E), $4.6885$ (TIP4P/2005), $5.4180$ (TIP4P/Ice), and $5.7202\,\mathrm{zJ}$ (TIP4P-D) — reproducing `2205.04078v2` Table II ($3.83, 3.92, 4.62, 5.33, 5.65\,\mathrm{zJ}$) and demonstrating that **TIP4P/Ice underestimates full DLP dispersion ($9.5866\,\mathrm{zJ}$) by $43.5\%$** (electronic-only DLP: $9.6522\,\mathrm{zJ}$).
+
+### 2.3 Exact Retarded Hamaker Function $A_{\mathrm{iwa}}(h)$ and Sign-Reversal Distance $h^*$
+
+Using adaptive quadrature with change of variable $x = r_n + t$ ($t \in [0, 38]$, verified against 40-dps `mpmath` with maximum relative error $1.152 \times 10^{-15}$):
+
+- **Checkpoints for Hayashi-CSF `i/w/a` ($273.16\,\mathrm{K}$):** $9.5572$ ($0.1\,\mathrm{nm}$), $8.8822$ ($1\,\mathrm{nm}$), $4.2079$ ($10\,\mathrm{nm}$), $0.5011$ ($100\,\mathrm{nm}$), $+0.00511$ ($700\,\mathrm{nm}$), $-0.00188$ ($760\,\mathrm{nm}$), $-0.02110$ ($1000\,\mathrm{nm}$), $-0.050665\,\mathrm{zJ}$ ($10\,\mu\mathrm{m}$ static limit).
+- **Exact sign-reversal distances $h^*$ ($A_{\mathrm{iwa}}(h^*) = 0$):**
+  - Hayashi-CSF: **$742.86\,\mathrm{nm}$** (note: `2205.04078v2` L845 writes $h > 10\,\mu\mathrm{m}$ after mentioning $1\,\mu\mathrm{m}$, whereas `2509.13221v2` Fig. 5 caption states $\approx 760\,\mathrm{nm}$!)
+  - Hayashi-KK × Ice-KK (exact causality): **$773.32\,\mathrm{nm}$**
+  - Heller-CSF: **$806.13\,\mathrm{nm}$**
+  - Fiedler 2020 × Ice-LM: **$906.02\,\mathrm{nm}$**
+  - DFT (PBE/GW-RPA): **$163.58\,\mathrm{nm}$**
+  - Hayashi-CSF `w/i/a` (mirror surface freezing reversal): **$703.22\,\mathrm{nm}$**
+
+**Kramers–Kronig (KK) causality audit of the CSF ansatz (`2205.04078v2` Eqs. (12)–(16)):** Quadrature self-check on plain Lorentz water passes to $1.37 \times 10^{-8}$ relative error. Integrating the real-axis CSF $\varepsilon_2(\omega)$ through $\varepsilon_{\mathrm{KK}}(i\xi) = 1 + \frac{2}{\pi}\int_0^\infty \frac{\omega\varepsilon_2(\omega)}{\omega^2+\xi^2}\,d\omega$ shows maximum relative violation of **$1.911\%$ (water)** and **$1.722\%$ (ice)** across $\hbar\xi \in [0.15, 44.4]\,\mathrm{eV}$ (within the paper's "at most 3%" bound). Crucially, $\min_{1 \le n \le 300}[\varepsilon_w^{\mathrm{KK}}(i\omega_n) - \varepsilon_i^{\mathrm{KK}}(i\omega_n)] = +0.04004 > 0$, confirming the positive Hamaker constant ($A_{\mathrm{iwa}}^{\mathrm{KK}}(0) = 9.5602\,\mathrm{zJ}$, $-0.275\%$ shift) is **not** a causality artifact. Refractive indices at $\lambda = 1000\,\mathrm{nm}$ ($1.24\,\mathrm{eV}$) agree closely: $n_w = 1.3453$ (CSF) vs. $1.3447$ (KK); $n_i = 1.2875$ (CSF) vs. $1.2825$ (KK).
+
+### 2.4 UV-Perturbation Sign-Reversal Threshold (Diagnosis of Elbaum & Schick 1991)
+
+- **Symmetric opposite UV error** ($\varepsilon_w \to (1-\delta)\varepsilon_w$, $\varepsilon_i \to (1+\delta)\varepsilon_i$ for $\hbar\xi \ge 7\,\mathrm{eV}$): $A_{\mathrm{iwa}}(0)$ flips negative at just **$\delta = 4.946\%$**.
+- Scaling water's total polarizability excess $(\varepsilon_w - 1)$ down across all $n \ge 1$: flips negative at scale **$0.7768$** ($-22.32\%$).
+- Scaling water's UV excess ($\hbar\xi \ge 7\,\mathrm{eV}$) alone reveals a **non-monotonic double zero crossing** at scales **$0.5695$** and **$0.1499$** ($A_{\mathrm{iwa}}(0.7) = +2.0582\,\mathrm{zJ}$, $A_{\mathrm{iwa}}(0.3) = -1.3223\,\mathrm{zJ}$, $A_{\mathrm{iwa}}(0.0) = +3.1138\,\mathrm{zJ}$), because as $\varepsilon_w \to 1$ the air–water reflection factor $(1 - \varepsilon_w)/(1 + \varepsilon_w)$ vanishes, restoring dominance to the positive $n < 48$ modes.
+- Scaling ice's UV excess up flips $A_{\mathrm{iwa}}(0)$ negative at scale **$1.5017$** ($+50.17\%$).
+
+### 2.5 Exact Uniaxial Birefringence Bound on Basal vs. Primary Prism Dispersion
+
+Hexagonal ice Ih is weakly uniaxial positive ($n_o = 1.3090$, $n_e = 1.3104$, $\alpha = (n_e^2 - n_o^2)/(n_o^2 - 1) = 0.005140$). Holding the orientational mean $(\varepsilon_\parallel + 2\varepsilon_\perp)/3$ fixed to isolate pure anisotropy in the non-retarded Lifshitz kernel:
+
+- **Basal $\{0001\}$ ($\hat{c} \perp$ interface):** $\varepsilon_{\mathrm{eff}}^{\mathrm{basal}} = \sqrt{\varepsilon_\parallel \varepsilon_\perp}$.
+- **Primary prism $\{10\bar{1}0\}$ ($\hat{c} \parallel$ interface):** azimuthally averaged over $\varepsilon_{\mathrm{eff}}^{\mathrm{prism}}(\varphi) = \sqrt{\varepsilon_\perp(\varepsilon_\parallel\cos^2\varphi + \varepsilon_\perp\sin^2\varphi)}$.
+
+Because $\sqrt{1+\delta} - \langle\sqrt{1+\delta\cos^2\varphi}\rangle_\varphi = \frac{1}{4}\delta + O(\delta^2) > 0$, the basal face has a slightly higher effective permittivity, reducing $\varepsilon_w - \varepsilon_i^{\mathrm{eff}}$ and yielding:
+
+- Isotropic static $\varepsilon_\parallel(0) = \varepsilon_\perp(0) = 91.5$: $A_{\mathrm{iwa}}^{\mathrm{basal}} = 9.5571\,\mathrm{zJ} < A_{\mathrm{iwa}}^{\mathrm{prism}} = 9.6009\,\mathrm{zJ}$ (**$+0.458\%$**).
+- Anisotropic static ($\varepsilon_\parallel(0) = 105, \varepsilon_\perp(0) = 91.5$): $A_{\mathrm{iwa}}^{\mathrm{basal}} = 9.4629\,\mathrm{zJ} < A_{\mathrm{iwa}}^{\mathrm{prism}} = 9.5530\,\mathrm{zJ}$ (**$+0.946\%$**).
+- On the minimal model ($B = 0.07\,\mathrm{J\,m^{-2}}, \kappa = 6.2\,\mathrm{nm^{-1}}$), this shifts equilibrium thickness by only **$\Delta h_{\mathrm{bp}}^{\mathrm{biref}} = +0.00127\,\mathrm{nm}$** ($1.3\,\mathrm{pm}$). **Conclusion:** electrodynamic anisotropy is $\sim 50\text{–}100\times$ too small to account for any experimentally observable facet difference.
+
+---
+
+## 3. Thermodynamics, Equilibrium Curves $h_e(T)$, Crossover, and Facet Resolvability
+
+### 3.1 Murphy–Koop (2005) Drive vs. Linearized Clausius–Clapeyron
+
+Along the sublimation line, exact thermodynamic driving pressure is $\Delta p(T) = \rho_l k_B T \ln\bigl(p_{\mathrm{ice}}(T)/p_{\mathrm{liq}}(T)\bigr) \le 0$. Murphy & Koop (2005) yields $T_{\mathrm{eq}} = 273.159996\,\mathrm{K}$ ($p_t = 611.657\,\mathrm{Pa}$). Compared against linearized Clausius–Clapeyron $\Delta p_{\mathrm{CC}} = \rho_l \Delta h_{\mathrm{fus}}(T - T_t)/T_t$, the relative error grows from **$0.156\%$** at $-0.1\,\mathrm{K}$ and **$0.437\%$** at $-1\,\mathrm{K}$ to **$3.43\%$** at $-10\,\mathrm{K}$, **$8.46\%$** at $-23.2\,\mathrm{K}$, **$16.1\%$** at $-38.2\,\mathrm{K}$, and **$55.8\%$** at $-73.2\,\mathrm{K}$.
+
+### 3.2 Minimal Model (Non-Retarded vs. Exact Retarded) and Spinodal Window
+
+For $g(h) = B e^{-\kappa h} - A(h)/(12\pi h^2)$ with $B = 0.07\,\mathrm{J\,m^{-2}}, \kappa = 6.2\,\mathrm{nm^{-1}}, \gamma_{\mathrm{lv}} = 75.64\,\mathrm{mJ\,m^{-2}}$:
+
+| Case | $A_{\mathrm{iwa}}(0)$ (zJ) | $h_e(T_t)$ (nm) | $g(h_e)$ ($\mathrm{mJ\,m^{-2}}$) | $\theta_e$ (deg) | $h_{\mathrm{sp}}$ (nm) | $\Pi(h_{\mathrm{sp}})$ (bar) | $p_{\mathrm{sp}}/p_{\mathrm{wv}}$ | $\delta T_{\mathrm{sp}}$ (mK) | $\xi_{\mathrm{heal}}$ (nm) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Published (`2205.04078v2`) | $9.54$ | $1.1620$ | $-0.1354$ | $3.429$ | $1.4431$ | $-1.1194$ | $1.000888$ | $91.68$ | $8.05$ |
+| Hayashi-CSF (non-retarded) | $9.5866$ | **$1.1607$** | $-0.1363$ | **$3.440$** | $1.4417$ | $-1.1277$ | **$1.000895$** | **$92.36$** | $8.02$ |
+| **Hayashi-CSF (exact retarded)** | $A(h)$ | **$1.1709$** | **$-0.1198$** | **$3.225$** | — | — | — | — | — |
+| Heller-CSF (non-retarded) | $7.8726$ | $1.2143$ | $-0.1040$ | $3.005$ | $1.4983$ | $-0.8407$ | $1.000667$ | $68.86$ | $9.32$ |
+| DFT PBE/GW-RPA | $2.3156$ | $1.5205$ | $-0.0209$ | $1.348$ | $1.8218$ | $-0.1492$ | **$1.000118$** | **$12.22$** | $22.63$ |
+
+Retardation at $h_e = 1.171\,\mathrm{nm}$ already reduces $|g(h_e)|$ by **$12.1\%$** ($-0.1363 \to -0.1198\,\mathrm{mJ\,m^{-2}}$) and lowers $\theta_e$ from $3.440^\circ$ to $3.225^\circ$. At large $h$, the sign reversal of $A_{\mathrm{iwa}}(h)$ creates a tiny free-energy barrier maximum at $h_{\mathrm{barrier}} = 1096.6\,\mathrm{nm}$ of height $g_{\mathrm{barrier}} = 0.579\,\mathrm{pJ\,m^{-2}}$. Crucially, the entire wetting spinodal lies only **$0.012\%\text{–}0.090\%\,\mathrm{RH}$** (**$0.07\text{–}0.55\,\mathrm{Pa}$**, equivalent to **$12.2\text{–}92.4\,\mathrm{mK}$**) above water saturation.
+
+### 3.3 Coupling `TIP4P/Ice` Basal & Primary Prism Data (`arXiv:2003.02945`) to DLP Tails
+
+1. **Raw simulation facet difference ($N = 5120$, 13 matched $T \in [210, 271]\,\mathrm{K}$, Tables V–VI of `2003.02945`):**
+   - Mean $h_{\mathrm{basal}} - h_{\mathrm{prism}} = \mathbf{+0.0585\,\mathrm{nm}}$ (range $[-0.027, +0.119]\,\mathrm{nm}$, crossing negative at $210$ and $271\,\mathrm{K}$).
+   - Finite-size RMS difference ($N = 5120$ vs. $1280$): **$0.0472\,\mathrm{nm}$** (basal) and **$0.0545\,\mathrm{nm}$** (prism) — **comparable to the mean facet difference itself**.
+2. **Table S1 renormalized potentials coupled to DLP $A_{\mathrm{iwa}}(0)$** (correcting the $A_1 \leftrightarrow A_2$ label swap documented in Section 5):
+
+| Facet / fit (`2003.02945` Table S1) | $A_{\mathrm{iwa}} = 9.5866\,\mathrm{zJ}$ (Hayashi) | $A_{\mathrm{iwa}} = 5.4180\,\mathrm{zJ}$ (TIP4P/Ice) | $A_{\mathrm{iwa}} = 2.3156\,\mathrm{zJ}$ (DFT) |
+| :--- | :--- | :--- | :--- |
+| Basal (`R`, oscillatory) | **Two nearly degenerate minima:** $1.3932\,\mathrm{nm}$ ($-0.1122\,\mathrm{mJ\,m^{-2}}, 3.121^\circ$) & $1.1851\,\mathrm{nm}$ ($-0.1119\,\mathrm{mJ\,m^{-2}}, 3.117^\circ$) | $1.4238\,\mathrm{nm}$ ($-0.0564, 2.213^\circ$) & $1.6277\,\mathrm{nm}$ ($-0.0491, 2.065^\circ$) | $1.6805\,\mathrm{nm}$ ($-0.0191, 1.289^\circ$) + 2 shallow minima |
+| Basal (monotonic only) | $1.3032\,\mathrm{nm}$ ($-0.1121\,\mathrm{mJ\,m^{-2}}, 3.119^\circ$) | $1.4488\,\mathrm{nm}$ ($-0.0530, 2.145^\circ$) | $1.6529\,\mathrm{nm}$ ($-0.0180, 1.251^\circ$) |
+| Primary prism (`R`, oscillatory) | **$1.1579\,\mathrm{nm}$** ($-0.1367\,\mathrm{mJ\,m^{-2}}, 3.445^\circ$) | $1.3121\,\mathrm{nm}$ ($-0.0631, 2.341^\circ$) | $1.5195\,\mathrm{nm}$ ($-0.0210, 1.349^\circ$) |
+| Primary prism (monotonic only) | $1.1594\,\mathrm{nm}$ ($-0.1366\,\mathrm{mJ\,m^{-2}}, 3.444^\circ$) | $1.3106\,\mathrm{nm}$ ($-0.0631, 2.340^\circ$) | $1.5189\,\mathrm{nm}$ ($-0.0210, 1.349^\circ$) |
+
+Notice that under Hayashi DLP, the two basal minima differ by only $\Delta g = 0.246\,\mu\mathrm{J\,m^{-2}}$, placing the predicted equilibrium facet difference in $\Delta h_{\mathrm{bp}}(T_t) \in [+0.027, +0.235]\,\mathrm{nm}$ (monotonic-only: $+0.144\,\mathrm{nm}$), bounded cleanly below $\sim 0.25\,\mathrm{nm}$ and consistent with contact angles $3.12^\circ\text{–}3.45^\circ$ (vs. vapor-condensed experimental reports $0.6^\circ\text{–}2.3^\circ$).
+
+### 3.4 Asymptotic Crossover: Why Logarithmic + vdW Mimics a $(-\Delta T)^{-1/3}$ Power Law
+
+Solving $\Pi(h) = |\Delta p(T)|$ on the physical branch ($h > h_{\mathrm{peak}} = 0.2155\,\mathrm{nm}$, where $\Pi_{\max} = 632.67\,\mathrm{bar}$ for the minimal model) yields the apparent power-law exponent $\beta_{\mathrm{eff}}(T) := -d\ln h / d\ln|\Delta T|$:
+
+| $|\Delta T|$ (K) | $h_{\mathrm{min}}(T)$ (nm) | $h_{\mathrm{sr\text{-}only}}(T)$ (nm) | $\beta_{\mathrm{eff}}$ | vdW / $|\Delta p|$ | $\partial h / \partial(1\%\,\mathrm{RH})$ (nm) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| $50.0$ | $0.3004$ | $0.3530$ | $0.4294$ | $0.386$ | $0.0045$ |
+| $20.0$ | $0.4371$ | $0.4753$ | **$0.3515$** | $0.267$ | $0.0085$ |
+| $10.0$ | $0.5429$ | $0.5814$ | **$0.2789$** | $0.269$ | $0.0161$ |
+| $1.0$ | $0.8683$ | $0.9480$ | $0.1443$ | $0.639$ | $0.1299$ |
+| $0.1$ | $1.0850$ | $1.3190$ | $0.0529$ | $3.267$ | $0.5933$ |
+| $0.01$ | $1.1507$ | $1.6904$ | $0.0083$ | $27.38$ | $0.9887$ |
+| $0.001$ | $1.1596$ | $2.0624$ | $0.0009$ | $268.6$ | $1.0630$ |
+| $0.0001$ | $1.1606$ | $2.4401$ | $0.00009$ | $2786$ | $1.0711$ |
+
+Over the classic experimental window $-20\,\mathrm{K} \le \Delta T \le -5\,\mathrm{K}$, $\beta_{\mathrm{eff}}$ sits directly near $1/3$ ($0.227\text{–}0.351$) even though the film **saturates strictly at $h_e(T_t) = 1.1607\,\mathrm{nm}$**! Simultaneously, vapor-pressure sensitivity diverges from $0.0085\,\mathrm{nm}/(1\%\,\mathrm{RH})$ at $-20\,\mathrm{K}$ to **$1.07\,\mathrm{nm}/(1\%\,\mathrm{RH})$** near $T_t$.
+
+### 3.5 Impurity, Electrostatic, Kinetic, and Experimental Resolvability Bounds
+
+- **Wettlaufer (1999) colligative impurity bound:** $h_{\mathrm{imp}} = R T_t^2 \Gamma_s / (\rho_{l,\mathrm{mol}}\Delta h_{\mathrm{fus}}|\Delta T|)$. Surface salt density $\Gamma_s = 0.01\,\mu\mathrm{mol\,m^{-2}}$ ($0.006\,\mathrm{ions\,nm^{-2}}$) produces $1.86\,\mathrm{nm}$ at $-0.01\,\mathrm{K}$; $\Gamma_s = 0.1\,\mu\mathrm{mol\,m^{-2}}$ ($0.06\,\mathrm{ions\,nm^{-2}}$) inflates $h$ to **$18.60\,\mathrm{nm}$** at $-0.01\,\mathrm{K}$; $\Gamma_s = 1.0\,\mu\mathrm{mol\,m^{-2}}$ yields $186.0\,\mathrm{nm}$.
+- **Electrostatic double-layer bound:** At pure-water self-dissociation ($\mathrm{pH} = 7.47$, $K_w = 1.14 \times 10^{-15}\,\mathrm{M}^2$, $\lambda_D = 1.680\,\mu\mathrm{m}$), a symmetric surface charge of just **$\sigma_s = 5.93\,\mu\mathrm{C\,m^{-2}}$** ($3.7 \times 10^{-5}\,e\,\mathrm{nm^{-2}}$) balances $|\Pi_{\mathrm{vdW}}|$ at $h = 2\,\mathrm{nm}$, and **$2.65\,\mu\mathrm{C\,m^{-2}}$** balances it at $10\,\mathrm{nm}$. Thus charge-regulation uncertainties (Baran & MacDowell 2026; MacDowell 2026) represent the single largest uncontrolled non-dispersion contribution above $2\,\mathrm{nm}$.
+- **Kinetic condensation boundary (`2509.13221v2` Eqs. (17)–(19)):** With $r = (\rho_s k_{\mathrm{sl}})/(\rho_l k_{\mathrm{lv}})$, $\ln(p_{\mathrm{kc}}/p_{\mathrm{liq}}) = r \ln(p_{\mathrm{liq}}/p_{\mathrm{ice}})$, giving $p_{\mathrm{kc}} - p_{\mathrm{liq}} = 0.55\,\mathrm{Pa}$ ($r=0.1$), $5.53\,\mathrm{Pa}$ ($r=1.0$), and $28.2\,\mathrm{Pa}$ ($r=5.0$) at $-1^\circ\mathrm{C}$.
+- **Facet-resolvability power budget ($\sigma_{\mathrm{diff}} = \sqrt{2}\sigma_{\mathrm{single}}$):** To resolve $\Delta h_{\mathrm{bp}} = 0.10\,\mathrm{nm}$ requires $\sigma_{\mathrm{single}} \le 0.0236\,\mathrm{nm}$ ($3\sigma$) or **$0.0141\,\mathrm{nm}$ ($5\sigma$)**; for $\Delta h_{\mathrm{bp}} = 0.20\,\mathrm{nm}$, $\le 0.0471\,\mathrm{nm}$ ($3\sigma$) or $0.0283\,\mathrm{nm}$ ($5\sigma$); for $\Delta h_{\mathrm{bp}} = 0.50\,\mathrm{nm}$, $\le 0.1179\,\mathrm{nm}$ ($3\sigma$) or $0.0707\,\mathrm{nm}$ ($5\sigma$).
+
+---
+
+## 4. Exact Algebraic & Analytic Check Summary
+
+All algebraic identities were independently verified in SymPy and numerically in `verify.py`:
+- **Lipowsky toy model (`2509.13221v2` Eq. (4)):** Exact ODE solution of $f(\phi) = (1-\phi^2)^2(t+\phi^2) = \frac{1}{2}C(\phi')^2$ holds with $\kappa^2 = 2(t+1)/C$, and $1 - \tanh^2(\kappa h/2) = 3t/(4t+1)$ gives exact closed-form $h(t) = -\kappa^{-1}\ln t + \kappa^{-1}\ln(4/3) + O(t)$.
+- **Coupled SG+CW fluctuation matrix (`2509.13221v2` Eq. (12)):** Exact $2\times 2$ Gaussian inverse of $M = \begin{pmatrix} w + g'' + \tilde{\gamma}_{\mathrm{sl}} q^2 & -g'' \\ -g'' & g'' + \gamma_{\mathrm{lv}} q^2 \end{pmatrix}$ matches Eq. (12) identically (fixing `z_sl -> z_lv` in Eq. (11)).
+- **Baran et al. (2025) Table I audit:** Recomputing $h_e$ from published $(C, \kappa, A)$ reproduces all six entries within $0.01\text{–}0.80\,\mathrm{\AA}$ (`0_basal`: $12.27$ vs. $12$; `0_pI`: $9.69$ vs. $9.7$; `f=1`: $31.51$ vs. $31$; `f=2`: $44.43$ vs. $44$; `f=3`: $45.50$ vs. $45$; `f=4`: $100.80$ vs. $100\,\mathrm{\AA}$).
+
+---
+
+## 5. Verbatim Primary-Source Errata Audit
+
+All entries verified directly against downloaded primary arXiv `.tex` sources (deleted from repository before publication):
+
+| Source (line) | Verbatim printed form | Exact discrepancy / correction |
+| :--- | :--- | :--- |
+| `2205.04078v2` L845 | `beyond the micrometer (h > 10 \mu m)` | Retarded zero crossing of Hayashi-CSF is $h^* = 742.86\,\mathrm{nm}$ (Hayashi-KK: $773.32\,\mathrm{nm}$), not $>10\,\mu\mathrm{m}$. |
+| `2205.04078v2` L1112 | `that A^e_{wia} > 0` | Sign/label swap: $A^e_{\mathrm{iwa}} > 0$ and $A^e_{\mathrm{wia}} < 0$. |
+| `2205.04078v2` L1479 | `-\gamma_{iv}=\gamma_{iw}+\gamma_{wv}+g(h_e)` | Sign typo: should be $+\gamma_{iv} = \gamma_{iw} + \gamma_{wv} + g(h_e)$. |
+| `2205.04078v2` Eq. (5), (7) | Linear $R_0$ and omitted prime on $\sum$ | Exact $n=0$ term carries $\frac{1}{2}\mathrm{Li}_3(R_0)$; linear error is $18.5\%$ on static `w/a/w` ($2.7031$ vs. $3.2024\,\mathrm{zJ}$). |
+| `2410.21893` L500 | `\Delta S(T')=\Delta S(T)+\Delta C_p\ln(T'/T)-V_w(p'-p)` | Thermodynamic/dimensional error: Maxwell relation gives $-(\partial V/\partial T)_p\,\Delta p$, not $-V_w\,\Delta p$. |
+| `2410.21893` L538 | `V_w = (\partial V/\partial T)_p` | Symbol overloaded with molar volume $V_w$ used in L493 & Table I. |
+| `2410.21893` L755 | `h \propto (T_m - T)^{1/3}` | Exponent sign typo: should be $(T_m - T)^{-1/3}$. |
+| `2509.13221v2` L486 | `quantitatively correct down to 10^\circ C` | Missing minus sign: should be $-10^\circ\mathrm{C}$ (CC error $3.43\%$ at $-10\,\mathrm{K}$). |
+| `2509.13221v2` L560 | `g_{sr}(h) = B_2 e^{-\kappa_2 h} - B_1 e^{\kappa_1 h} \cos(q_o h - \alpha)` | Missing minus sign in exponent: should be $e^{-\kappa_1 h}$. |
+| `2509.13221v2` L1039 | `\frac{1}{2}\gamma_{lv}(\nabla z_{sl})^2 + g(h)` | Subscript typo: should be $(\nabla z_{\mathrm{lv}})^2$. |
+| `2509.13221v2` L1180 | `- (p_s - p_v) z_{sl} - (p_l - p_v) z_{lv}` | Missing $-z_{\mathrm{sl}}$ in liquid term; should be $-(p_l - p_v)(z_{\mathrm{lv}} - z_{\mathrm{sl}})$ to recover Eq. (19) identically (verified in SymPy; literal form adds spurious $+\frac{k_s}{k_l+k_s}(p_l - p_v)$). |
+| `2509.13221v2` L1353 | `75 + 30 = 105 mN/J` | Unit typo: should be `mN/m` (= `mJ/m^2`). |
+| `2003.02945` L506 vs. Table S1 | `g_R(h)=A_2 e^{-\kappa h}-A_1 e^{-\kappa_R h}\cos(k_{z,R} h)` | Labels $A_1, A_2$ swapped relative to Table S1 (where $A_1 \approx 0.07\text{–}0.11\,\mathrm{J\,m^{-2}}$ is monotonic, $A_2 \approx 10^{-4}\text{–}4\times 10^{-3}$ oscillatory) and Table S1 phase $\theta$ omitted from main Eq. (`grn`). |
+| `1912.08118` L159, L193 | `\gamma_j [eV^{-1}]` | Unit typo in Tables I–II headers: damping constants $\gamma_j$ have units of `eV`, not `eV^-1`. |
+
+---
+
+## 6. Verified Primary References
+
+All references below were opened as arXiv `.tex`/abstracts or verified via Crossref API:
+
+1. J. Luengo-Márquez, F. Izquierdo-Ruiz, and L. G. MacDowell (2022), *Intermolecular forces at ice and water interfaces: Premelting, surface freezing, and regelation*, J. Chem. Phys. **157**, 044704, https://arxiv.org/abs/2205.04078v2, https://doi.org/10.1063/5.0097378
+2. Ł. Baran, P. Llombart, and L. G. MacDowell (2025), *Understanding Interfacial Ice Premelting: Structure, Adhesion, and Nucleation*, J. Phys. Chem. C **129**, 4614–4631, https://arxiv.org/abs/2410.21893, https://doi.org/10.1021/acs.jpcc.4c07328
+3. L. G. MacDowell (2026), *The key physics of ice premelting*, J. Chem. Phys. **164**, 030901, https://arxiv.org/abs/2509.13221v2, https://doi.org/10.1063/5.0302303
+4. S. L. Bore, B. N. J. Persson, and H. A. Sveinsson (2026), *Why Ice Is So Slippery*, Phys. Rev. Lett. **137**, 216201, https://arxiv.org/abs/2603.11539v4, https://doi.org/10.1103/9wv5-ypdm
+5. J. Fiedler, M. Boström, C. Persson, I. Brevik, R. Corkery, S. Y. Buhmann, and D. F. Parsons (2020), *Full-Spectrum High-Resolution Modeling of the Dielectric Function of Water*, J. Phys. Chem. B **124**, 3103–3113, https://arxiv.org/abs/1912.08118, https://doi.org/10.1021/acs.jpcb.0c00410
+6. Y. Li, K. A. Milton, I. Brevik, O. I. Malyi, P. Thiyam, C. Persson, D. F. Parsons, and M. Boström (2022), *Premelting and formation of ice due to Casimir-Lifshitz interactions: Impact of improved parameterization for materials*, Phys. Rev. B **105**, 014203, https://arxiv.org/abs/2110.12912, https://doi.org/10.1103/PhysRevB.105.014203
+7. P. Llombart, E. G. Noya, D. N. Sibley, A. J. Archer, and L. G. MacDowell (2020), *Rounded Layering Transitions on the Surface of Ice*, Phys. Rev. Lett. **124**, 065702, https://arxiv.org/abs/2003.02945, https://doi.org/10.1103/PhysRevLett.124.065702
+8. P. Llombart, E. G. Noya, and L. G. MacDowell (2020), *Surface phase transitions and crystal habits of ice in the atmosphere*, Sci. Adv. **6**, eaay9322, https://arxiv.org/abs/2004.10465, https://doi.org/10.1126/sciadv.aay9322
+9. J. Benet, P. Llombart, E. Sanz, and L. G. MacDowell (2019), *Structure and fluctuations of the premelted liquid film of ice at the triple point*, Mol. Phys. **117**, 2846–2864, https://arxiv.org/abs/2003.01829, https://doi.org/10.1080/00268976.2019.1583388
+10. Ł. Baran and L. G. MacDowell (2026), *Impact of sodium and calcium chloride uptake on the interfacial behavior of ice: Premelting, structure, and dynamics*, J. Colloid Interface Sci. **721**, 140764, https://arxiv.org/abs/2512.21929, https://doi.org/10.1016/j.jcis.2026.140764
+11. M. Elbaum and M. Schick (1991), *Application of the theory of dispersion forces to the surface melting of ice*, Phys. Rev. Lett. **66**, 1713–1716, https://doi.org/10.1103/PhysRevLett.66.1713
+12. M. Elbaum, S. G. Lipson, and J. G. Dash (1993), *Optical study of surface melting on ice*, J. Cryst. Growth **129**, 491–505, https://doi.org/10.1016/0022-0248(93)90483-d
+13. A. Lied, H. Dosch, and J. H. Bilgram (1994), *Surface melting of ice Ih single crystals revealed by glancing angle x-ray scattering*, Phys. Rev. Lett. **72**, 3554–3557, https://doi.org/10.1103/PhysRevLett.72.3554
+14. H. Dosch, A. Lied, and J. H. Bilgram (1995), *Glancing-angle X-ray scattering studies of the premelting of ice surfaces*, Surf. Sci. **327**, 145–164, https://doi.org/10.1016/0039-6028(94)00801-9
+15. H. Dosch, A. Lied, and J. H. Bilgram (1996), *Disruption of the hydrogen-bonding network at the surface of Ih ice near surface premelting*, Surf. Sci. **366**, 43–50, https://doi.org/10.1016/0039-6028(96)00805-9
+16. H. Bluhm, D. F. Ogletree, C. S. Fadley, Z. Hussain, and M. Salmeron (2002), *The premelting of ice studied with photoelectron spectroscopy*, J. Phys.: Condens. Matter **14**, L227–L233, https://doi.org/10.1088/0953-8984/14/8/108
+17. V. Sadtchenko and G. E. Ewing (2002), *Interfacial melting of thin ice films: An infrared study*, J. Chem. Phys. **116**, 4686–4697, https://doi.org/10.1063/1.1449947
+18. T. Mitsui and K. Aoki (2019), *Fluctuation spectroscopy of surface melting of ice with and without impurities*, Phys. Rev. E **99**, 010801, https://doi.org/10.1103/PhysRevE.99.010801
+19. J. Gelman Constantin, M. M. Gianetti, M. P. Longinotti, and H. R. Corti (2018), *The quasi-liquid layer of ice revisited: the role of temperature gradients and tip chemistry in AFM studies*, Atmos. Chem. Phys. **18**, 14965–14978, https://doi.org/10.5194/acp-18-14965-2018
+20. A. Döppenschmidt and H.-J. Butt (2000), *Measuring the Thickness of the Liquid-like Layer on Ice Surfaces with Atomic Force Microscopy*, Langmuir **16**, 6709–6714, https://doi.org/10.1021/la990799w
+21. M. A. Sánchez et al. (2016/2017), *Experimental and theoretical evidence for bilayer-by-bilayer surface melting of crystalline ice*, Proc. Natl. Acad. Sci. USA **114**, 227–232, https://doi.org/10.1073/pnas.1612893114
+22. K.-i. Murata, H. Asakawa, K. Nagashima, Y. Furukawa, and G. Sazaki (2016), *Thermodynamic origin of surface melting on ice crystals*, Proc. Natl. Acad. Sci. USA **113**, E6741, https://doi.org/10.1073/pnas.1608888113
+23. G. Sazaki, S. Zepeda, S. Nakatsubo, M. Yokomine, and Y. Furukawa (2012), *Quasi-liquid layers on ice crystal surfaces are made up of two different phases*, Proc. Natl. Acad. Sci. USA **109**, 1052–1055, https://doi.org/10.1073/pnas.1116685109
+24. B. Slater and A. Michaelides (2019), *Surface premelting of water ice*, Nat. Rev. Chem. **3**, 172–188, https://doi.org/10.1038/s41570-019-0080-8
+25. Y. Nagata, T. Hama, E. H. G. Backus, M. Mezger, D. Bonn, M. Bonn, and G. Sazaki (2019), *The Surface of Ice under Equilibrium and Nonequilibrium Conditions*, Acc. Chem. Res. **52**, 1006–1015, https://doi.org/10.1021/acs.accounts.8b00615
+26. D. M. Murphy and T. Koop (2005), *Review of the vapour pressures of ice and supercooled water for atmospheric applications*, Q. J. R. Meteorol. Soc. **131**, 1539–1565, https://doi.org/10.1256/qj.04.94
+27. S. G. Warren and R. E. Brandt (2008), *Optical constants of ice from the ultraviolet to the microwave: A revised compilation*, J. Geophys. Res. **113**, D14220, https://doi.org/10.1029/2007jd009744
+28. H. Hayashi and N. Hiraoka (2015), *Accurate Measurements of Dielectric and Optical Functions of Liquid Water and Liquid Benzene in the VUV Region (1–100 eV) Using Small-Angle Inelastic X-ray Scattering*, J. Phys. Chem. B **119**, 5609–5623, https://doi.org/10.1021/acs.jpcb.5b01567
+29. J. S. Wettlaufer (1999), *Impurity Effects in the Premelting of Ice*, Phys. Rev. Lett. **82**, 2516–2519, https://doi.org/10.1103/PhysRevLett.82.2516
+30. Y. Furukawa, M. Yamamoto, and T. Kuroda (1987), *Ellipsometric study of the transition layer on the surface of an ice crystal*, J. Cryst. Growth **82**, 665–677, https://doi.org/10.1016/s0022-0248(87)80012-x
+31. D. Beaglehole and D. Nason (1980), *Transition layer on the surface on ice*, Surf. Sci. **96**, 357–363, https://doi.org/10.1016/0039-6028(80)90313-1
+32. J. Benet, P. Llombart, E. Sanz, and L. G. MacDowell (2016), *Premelting-Induced Smoothening of the Ice-Vapor Interface*, Phys. Rev. Lett. **117**, 096101, https://doi.org/10.1103/PhysRevLett.117.096101
+33. D. N. Sibley, P. Llombart, E. G. Noya, A. J. Archer, and L. G. MacDowell (2021), *How ice grows from premelting films and water droplets*, Nat. Commun. **12**, 239, https://doi.org/10.1038/s41467-020-20318-6
+34. M. L. Berrens, M. F. Calegari Andrade, J. T. Fourkas, T. A. Pham, and D. Donadio (2024), *Molecular Fingerprints of Ice Surfaces in Sum Frequency Generation Spectra: a First Principles Machine Learning Study*, https://arxiv.org/abs/2410.19980
