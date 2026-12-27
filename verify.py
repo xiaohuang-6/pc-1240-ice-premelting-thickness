@@ -13,7 +13,9 @@ Independently checks:
 5. UV-perturbation sign-reversal thresholds and uniaxial birefringence anisotropy bound.
 6. Murphy-Koop (2005) triple-point consistency, minimal/retarded/TIP4P-Ice equilibrium
    curves, apparent exponent crossover, sharp-kink LJ comparison, probe-transfer biases,
-   impurity/double-layer bounds, and Baran et al. (2025) Table I check.
+   Wettlaufer impurity and exact nonlinear 1:1 Poisson-Boltzmann double-layer bounds
+   (Jacobi elliptic solution cross-checked by DOP853 ODE shooting), and Baran et al. (2025)
+   Table I check.
 7. Manifest SHA-256 verification (when manifest.json is present).
 
 Emits SUMMARY_JSON line and writes summary.json.
@@ -375,6 +377,103 @@ def xps_invert(R_ratio: float, lam_nm: float, theta_deg: float = 0.0) -> float:
     return lam_nm * math.cos(math.radians(theta_deg)) * math.log1p(R_ratio)
 
 
+def nl_pb_params(kw_m2: float = 1.14e-15, eps_r: float = EPS0_W, T: float = T_TP) -> tuple[float, float, float, float]:
+    """Return (n0_m3, kap_inv_m, sig0_C_m2, eps_SI) for pure 1:1 self-dissociated water."""
+    c_pure_m = math.sqrt(kw_m2)
+    n0 = c_pure_m * 1000.0 * N_A
+    eps = EPS_0 * eps_r
+    kbt = K_B * T
+    kap = math.sqrt(2.0 * E_CHARGE ** 2 * n0 / (eps * kbt))
+    sig0 = eps * kap * kbt / E_CHARGE
+    return n0, kap, sig0, eps
+
+
+def solve_nl_pb_for_pressure(h_m: float, P_Pa: float, sym: bool = True, kw_m2: float = 1.14e-15) -> dict[str, float]:
+    """Exact nonlinear 1:1 Poisson-Boltzmann solution between planar plates.
+
+    For sym=True, both walls carry charge sigma_s separated by h_m.
+    For sym=False (charged ice-film wall, neutral film-vapor wall y'=0),
+    symmetry maps the film of thickness h_m onto half of a symmetric film of 2*h_m.
+    """
+    if h_m <= 0.0 or P_Pa <= 0.0:
+        raise ValueError("Nonlinear PB solver requires h_m > 0 and P_Pa > 0")
+    n0, kap, sig0, eps = nl_pb_params(kw_m2=kw_m2)
+    kbt = K_B * T_TP
+    h_eff = h_m if sym else 2.0 * h_m
+    mp.mp.dps = 45
+    rhs = mp.mpf(repr(float(P_Pa))) / (2 * mp.mpf(repr(n0)) * mp.mpf(repr(kbt)))
+    ym = mp.acosh(1 + rhs)
+    k = mp.exp(-ym)
+    u = (mp.mpf(repr(kap)) * mp.mpf(repr(float(h_eff))) / 4) * mp.exp(ym / 2)
+    if u >= mp.ellipk(k * k):
+        raise ValueError(f"Requested pressure {P_Pa:.3e} Pa exceeds PB ceiling at h={h_m*1e9:.3f} nm")
+    ts = mp.ellipfun("cn", u, k * k) / mp.ellipfun("dn", u, k * k)
+    ys = ym - 2 * mp.log(ts)
+    sig_c_m2 = mp.mpf(repr(sig0)) * mp.sqrt(2 * (mp.cosh(ys) - mp.cosh(ym)))
+    # Cross-check surface potential against linearized Debye-Huckel value
+    kh2 = mp.mpf(repr(kap)) * mp.mpf(repr(float(h_eff))) / 2
+    sig_lin = mp.sqrt(mp.mpf(repr(float(P_Pa))) * 2 * mp.mpf(repr(eps))) * mp.sinh(kh2)
+    ys_lin = sig_lin / mp.mpf(repr(sig0)) / mp.tanh(kh2)
+    return {
+        "ym": float(ym),
+        "ys": float(ys),
+        "psi_s_mV": float(ys * kbt / E_CHARGE * 1e3),
+        "sigma_mCm2": float(sig_c_m2 * 1e3),
+        "sigma_lin_mCm2": float(sig_lin * 1e3),
+        "ys_lin": float(ys_lin),
+    }
+
+
+def nl_pb_ode_rel_err(h_m: float, ym: float, sig_mCm2: float, P_Pa: float, sym: bool = True, kw_m2: float = 1.14e-15) -> float:
+    """Independent DOP853 shooting check of y'' = kappa_D^2 sinh(y)."""
+    n0, kap, _, eps = nl_pb_params(kw_m2=kw_m2)
+    kbt = K_B * T_TP
+    z_end = (0.5 * h_m) if sym else h_m
+    sol = integrate.solve_ivp(
+        lambda z, Y: [Y[1], (kap * kap) * math.sinh(Y[0])],
+        (0.0, z_end),
+        [ym, 0.0],
+        method="DOP853",
+        rtol=1e-12,
+        atol=1e-14,
+    )
+    if not sol.success:
+        raise ValueError("DOP853 PB shooting failed")
+    sig_ode_mCm2 = eps * kbt / E_CHARGE * sol.y[1, -1] * 1e3
+    P_ode = 2.0 * n0 * kbt * (math.cosh(sol.y[0, 0]) - 1.0)
+    return max(abs(sig_ode_mCm2 - sig_mCm2) / sig_mCm2, abs(P_ode - P_Pa) / P_Pa)
+
+
+def pi_nl_pb_from_sigma(h_m: float, sig_mCm2: float, sym: bool = True, kw_m2: float = 1.14e-15) -> float:
+    """Exact nonlinear 1:1 PB disjoining pressure at fixed surface charge density."""
+    if h_m <= 0.0 or sig_mCm2 <= 0.0:
+        raise ValueError("Nonlinear PB pressure requires h_m > 0 and sig_mCm2 > 0")
+    n0, kap, sig0, _ = nl_pb_params(kw_m2=kw_m2)
+    kbt = K_B * T_TP
+    h_eff = h_m if sym else 2.0 * h_m
+    mp.mp.dps = 45
+    s_hat = mp.mpf(repr(float(sig_mCm2) * 1e-3)) / mp.mpf(repr(sig0))
+    kh2 = mp.mpf(repr(kap)) * mp.mpf(repr(float(h_eff))) / 2
+
+    def resid(ym_f: float) -> float:
+        ym = mp.mpf(ym_f)
+        k = mp.exp(-ym)
+        u = (kh2 / 2) * mp.exp(ym / 2)
+        if u >= mp.ellipk(k * k):
+            return 1e50
+        ts = mp.ellipfun("cn", u, k * k) / mp.ellipfun("dn", u, k * k)
+        sc = mp.sqrt(mp.exp(ym) * (1 - ts * ts) * (1 - k * k * ts * ts)) / ts
+        return float(mp.log(sc / s_hat))
+
+    ym_hi = float(mp.asinh(s_hat / mp.sinh(kh2)) * 1.05)
+    ym_cap = float(2 * mp.log(mp.pi / kh2)) - 1e-6
+    hi = min(ym_hi, ym_cap)
+    while resid(hi) < 0.0:
+        hi = 0.5 * (hi + float(2 * mp.log(mp.pi / kh2)))
+    ym_star = optimize.brentq(resid, 1e-8, hi, xtol=1e-11)
+    return float(2 * n0 * kbt * (mp.cosh(mp.mpf(ym_star)) - 1))
+
+
 def verify_manifest(root: Path) -> int:
     mp_path = root / "manifest.json"
     if not mp_path.exists():
@@ -594,6 +693,61 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
     if abs(sig_5s - certs["facet_max_sigma_0p1nm_5sig_nm"]) > 1e-5:
         raise ValueError("Facet 5-sigma power budget mismatch")
 
+    # Exact nonlinear 1:1 Poisson-Boltzmann double-layer bounds (pure water, K_w = 1.14e-15 M^2)
+    dl_c = certs["dl_nl_pb_pure_water"]
+    kw_m2 = dl_c["K_w_M2"]
+    _, kap_dl, _, _ = nl_pb_params(kw_m2=kw_m2)
+    if abs(1e9 / kap_dl - dl_c["debye_len_nm"]) > 0.05:
+        raise ValueError("Nonlinear PB Debye length mismatch")
+    pv_2nm = (A_hay_mid * 1e-21) / (6.0 * math.pi * (2e-9) ** 3)
+    pv_10nm = (A_hay_mid * 1e-21) / (6.0 * math.pi * (10e-9) ** 3)
+    pb_2s = solve_nl_pb_for_pressure(2e-9, pv_2nm, sym=True, kw_m2=kw_m2)
+    pb_10s = solve_nl_pb_for_pressure(10e-9, pv_10nm, sym=True, kw_m2=kw_m2)
+    pb_2a = solve_nl_pb_for_pressure(2e-9, pv_2nm, sym=False, kw_m2=kw_m2)
+    pb_10a = solve_nl_pb_for_pressure(10e-9, pv_10nm, sym=False, kw_m2=kw_m2)
+    pb_2s_10p = solve_nl_pb_for_pressure(2e-9, 0.1 * pv_2nm, sym=True, kw_m2=kw_m2)
+    pb_10s_10p = solve_nl_pb_for_pressure(10e-9, 0.1 * pv_10nm, sym=True, kw_m2=kw_m2)
+    pb_2a_10p = solve_nl_pb_for_pressure(2e-9, 0.1 * pv_2nm, sym=False, kw_m2=kw_m2)
+    pb_10a_10p = solve_nl_pb_for_pressure(10e-9, 0.1 * pv_10nm, sym=False, kw_m2=kw_m2)
+    if abs(pb_2s["ys_lin"] - dl_c["linear_dh_invalid_ys_2nm"]) > 0.1 or abs(pb_10s["ys_lin"] - dl_c["linear_dh_invalid_ys_10nm"]) > 0.1:
+        raise ValueError("Linearized DH diagnostic y_s mismatch")
+    if abs(pb_2s["sigma_mCm2"] - dl_c["sigma_bal_2nm_sym_mCm2"]) > 1e-3:
+        raise ValueError(f"Nonlinear PB 2nm sym charge mismatch: {pb_2s['sigma_mCm2']:.5f} vs {dl_c['sigma_bal_2nm_sym_mCm2']}")
+    if abs(pb_10s["sigma_mCm2"] - dl_c["sigma_bal_10nm_sym_mCm2"]) > 5e-4:
+        raise ValueError(f"Nonlinear PB 10nm sym charge mismatch: {pb_10s['sigma_mCm2']:.5f} vs {dl_c['sigma_bal_10nm_sym_mCm2']}")
+    if abs(pb_2a["sigma_mCm2"] - dl_c["sigma_bal_2nm_asym_mCm2"]) > 2e-3 or abs(pb_10a["sigma_mCm2"] - dl_c["sigma_bal_10nm_asym_mCm2"]) > 5e-4:
+        raise ValueError("Nonlinear PB asym charge mismatch")
+    if (
+        abs(pb_2s_10p["sigma_mCm2"] - dl_c["sigma_10pct_2nm_sym_mCm2"]) > 5e-4
+        or abs(pb_10s_10p["sigma_mCm2"] - dl_c["sigma_10pct_10nm_sym_mCm2"]) > 5e-5
+        or abs(pb_2a_10p["sigma_mCm2"] - dl_c["sigma_10pct_2nm_asym_mCm2"]) > 1e-3
+        or abs(pb_10a_10p["sigma_mCm2"] - dl_c["sigma_10pct_10nm_asym_mCm2"]) > 1e-4
+    ):
+        raise ValueError("Nonlinear PB 10%-threshold charge mismatch")
+    if abs(pb_2s["ys"] - dl_c["ys_bal_2nm_sym"]) > 5e-3 or abs(pb_10s["ys"] - dl_c["ys_bal_10nm_sym"]) > 5e-3:
+        raise ValueError("Nonlinear PB surface potential mismatch")
+    # Independent DOP853 ODE shooting verification at 2 nm and 10 nm
+    pb_ode_err = max(
+        nl_pb_ode_rel_err(2e-9, pb_2s["ym"], pb_2s["sigma_mCm2"], pv_2nm, sym=True, kw_m2=kw_m2),
+        nl_pb_ode_rel_err(10e-9, pb_10s["ym"], pb_10s["sigma_mCm2"], pv_10nm, sym=True, kw_m2=kw_m2),
+    )
+    if pb_ode_err > 1e-8:
+        raise ValueError(f"Nonlinear PB ODE shooting check failed: rel_err={pb_ode_err:.3e}")
+    # Retarded balance check at 2 nm and 10 nm
+    pv_2_ret = hamaker_retarded(2e-9, ei_lm_f, ew_hay_f, ea_f, T=T_TP) * 1e-21 / (6.0 * math.pi * (2e-9) ** 3)
+    pv_10_ret = hamaker_retarded(10e-9, ei_lm_f, ew_hay_f, ea_f, T=T_TP) * 1e-21 / (6.0 * math.pi * (10e-9) ** 3)
+    pb_2s_ret = solve_nl_pb_for_pressure(2e-9, pv_2_ret, sym=True, kw_m2=kw_m2)
+    pb_10s_ret = solve_nl_pb_for_pressure(10e-9, pv_10_ret, sym=True, kw_m2=kw_m2)
+    if abs(pb_2s_ret["sigma_mCm2"] - dl_c["sigma_bal_2nm_ret_sym_mCm2"]) > 1e-3 or abs(pb_10s_ret["sigma_mCm2"] - dl_c["sigma_bal_10nm_ret_sym_mCm2"]) > 2e-4:
+        raise ValueError("Nonlinear PB retarded charge mismatch")
+    # Bracket check for minimal-model primary-minimum unbinding at T_t
+    pi_min_fn = lambda hm: B_LM * KAP_LM * math.exp(-KAP_LM * hm) - (A_hay_mid * 1e-21) / (6.0 * math.pi * hm ** 3)
+    for sym_flag, sig_u in [(True, dl_c["unbind_sigma_sym_mCm2"]), (False, dl_c["unbind_sigma_asym_mCm2"])]:
+        m_lo = optimize.minimize_scalar(lambda hn: pi_min_fn(hn * 1e-9) + pi_nl_pb_from_sigma(hn * 1e-9, 0.99 * sig_u, sym=sym_flag, kw_m2=kw_m2), bounds=(1.2, 2.5), method="bounded").fun
+        m_hi = optimize.minimize_scalar(lambda hn: pi_min_fn(hn * 1e-9) + pi_nl_pb_from_sigma(hn * 1e-9, 1.01 * sig_u, sym=sym_flag, kw_m2=kw_m2), bounds=(1.2, 2.5), method="bounded").fun
+        if not (m_lo < 0.0 < m_hi):
+            raise ValueError(f"Nonlinear PB unbinding bracket failed for sym={sym_flag}: m_lo={m_lo}, m_hi={m_hi}")
+
     # Manifest verification
     manifest_ok = verify_manifest(ROOT) if check_manifest else 0
 
@@ -602,6 +756,15 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
         "biref_dA_over_A_iso0": round(biref_frac, 6),
         "biref_dh_bp_nm": round(solve_minimal(B_LM, KAP_LM, certs["birefringence"]["iso_static_A_basal_zJ"])["h_e_nm"] - solve_minimal(B_LM, KAP_LM, certs["birefringence"]["iso_static_A_prism_zJ"])["h_e_nm"], 6),
         "claim_type": "partial_result",
+        "dl_lin_dh_ys_10nm": round(pb_10s["ys_lin"], 2),
+        "dl_lin_dh_ys_2nm": round(pb_2s["ys_lin"], 2),
+        "dl_nl_pb_10nm_asym_mCm2": round(pb_10a["sigma_mCm2"], 4),
+        "dl_nl_pb_10nm_sym_mCm2": round(pb_10s["sigma_mCm2"], 4),
+        "dl_nl_pb_2nm_asym_mCm2": round(pb_2a["sigma_mCm2"], 4),
+        "dl_nl_pb_2nm_sym_mCm2": round(pb_2s["sigma_mCm2"], 4),
+        "dl_nl_pb_ode_rel_err": f"{pb_ode_err:.3e}",
+        "dl_nl_pb_unbind_asym_mCm2": dl_c["unbind_sigma_asym_mCm2"],
+        "dl_nl_pb_unbind_sym_mCm2": dl_c["unbind_sigma_sym_mCm2"],
         "droplet_bias_fd1e3_hd10um_nm": round(d_bias, 3),
         "ellip_bias_per_nm_rough_nm": round(J_r / J_w, 4),
         "facet_max_sig_0p1nm_5sig_nm": round(sig_5s, 5),
@@ -652,6 +815,7 @@ def main() -> None:
     print(f"MINIMAL_HAYASHI he={summary['minimal_hayashi_he_nm']}nm g={summary['minimal_hayashi_g_mJm2']}mJ/m2 theta={summary['minimal_hayashi_theta_deg']}deg p_sp={summary['minimal_hayashi_psp_ratio']} dT_sp={summary['minimal_hayashi_dT_sp_mK']}mK")
     print(f"TIP4P_COUPLED basal_mins={summary['tip4p_basal_hay_mins_nm']}nm prism_min={summary['tip4p_prism_hay_min_nm']}nm raw_diff={summary['tip4p_facet_diff_mean_nm']}nm")
     print(f"UV_SYM_FLIP={summary['uv_sym_flip_frac']}  BIREF_dA/A={summary['biref_dA_over_A_iso0']}  BIREF_dh={summary['biref_dh_bp_nm']}nm")
+    print(f"NL_PB_SYM_mCm2 2nm={summary['dl_nl_pb_2nm_sym_mCm2']} 10nm={summary['dl_nl_pb_10nm_sym_mCm2']} unbind={summary['dl_nl_pb_unbind_sym_mCm2']} (lin_ys={summary['dl_lin_dh_ys_2nm']},{summary['dl_lin_dh_ys_10nm']}, ode_err={summary['dl_nl_pb_ode_rel_err']})")
     print(f"MPMATH_40DPS_REL_ERR={summary['retarded_mp_rel_err']}")
     print("SUMMARY_JSON=" + json.dumps(summary, sort_keys=True, separators=(",", ":")))
     (ROOT / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")

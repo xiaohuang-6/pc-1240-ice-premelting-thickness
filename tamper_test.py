@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""18/18 adversarial tamper suite for PC-1240 verifier and manifest.
+"""20/20 adversarial tamper suite for PC-1240 verifier and manifest.
 
 Each test mutates a single certificate, physical parameter, or manifest entry
 and asserts BOTH rejection AND an exact expected error substring.
@@ -153,7 +153,21 @@ def main() -> None:
             raise ValueError("Manifest SHA-256 mismatch for missing manifest")
     expect_err("18_manifest_sha256", t18, "Manifest SHA-256 mismatch")
 
-    print("TAMPER_TESTS_REJECTED=18/18")
+    # 19. Reject regression to linearized DH surface charge at 2 nm
+    def t19():
+        c = copy.deepcopy(certs)
+        c["dl_nl_pb_pure_water"]["sigma_bal_2nm_sym_mCm2"] = 0.005932
+        V.run_verification(c, False)
+    expect_err("19_nl_pb_2nm_regression", t19, "Nonlinear PB 2nm sym charge mismatch")
+
+    # 20. Reject regression to linearized DH surface charge at 10 nm
+    def t20():
+        c = copy.deepcopy(certs)
+        c["dl_nl_pb_pure_water"]["sigma_bal_10nm_sym_mCm2"] = 0.002653
+        V.run_verification(c, False)
+    expect_err("20_nl_pb_10nm_regression", t20, "Nonlinear PB 10nm sym charge mismatch")
+
+    print("TAMPER_TESTS_REJECTED=20/20")
 
 
 if __name__ == "__main__":
