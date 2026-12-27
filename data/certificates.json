@@ -9,12 +9,13 @@
     "iso_static_frac_diff": 0.004577
   },
   "crossover_beta_eff": {
-    "0.001": 0.00089,
-    "0.1": 0.05289,
-    "1.0": 0.14433,
-    "10.0": 0.27887,
-    "20.0": 0.35147,
-    "50.0": 0.42943
+    "0.0001": 8.9e-05,
+    "0.001": 0.000887,
+    "0.1": 0.052894,
+    "1.0": 0.144329,
+    "10.0": 0.278865,
+    "20.0": 0.351473,
+    "50.0": 0.429427
   },
   "dl_nl_pb_pure_water": {
     "K_w_M2": 1.14e-15,
@@ -54,6 +55,7 @@
   "kk_audit": {
     "A_iwa_kk_zJ": 9.5602,
     "max_rel_err_ice": 0.017224,
+    "max_rel_err_ice_8p1eV": 0.017723,
     "max_rel_err_water": 0.019109,
     "min_eps_diff_n1_300": 0.040038,
     "zero_crossing_kk_nm": 773.32
@@ -82,13 +84,13 @@
   },
   "minimal_retarded_hayashi_tp": {
     "g_barrier_nJm2": 0.000579,
-    "g_he_mJm2": -0.119776,
-    "h_barrier_nm": 1096.589369,
+    "g_he_mJm2": -0.119777,
+    "h_barrier_nm": 1096.6,
     "h_e_nm": 1.17091,
-    "theta_deg": 3.224812
+    "theta_deg": 3.224818
   },
   "murphy_koop_T_eq_K": 273.159996,
-  "nonret_arb_lo_hi_zJ": {
+  "nonret_arb_extrap_est_zJ": {
     "dft_273.15_iwa": [
       2.3156,
       2.3156
@@ -96,10 +98,6 @@
     "dft_273.15_waw": [
       34.9029,
       34.903
-    ],
-    "fiedler_x_iceLM_273.16_iwa": [
-      11.1604,
-      11.161
     ],
     "hayashi_273.15_iai": [
       36.1546,
@@ -134,6 +132,7 @@
       7.8726
     ]
   },
+  "nonret_fiedler_float_N10000_zJ": 11.1607,
   "problem": "PC-001240",
   "retarded_checkpoints_hayashi_zJ": {
     "10000nm": -0.05067,

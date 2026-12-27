@@ -5,17 +5,22 @@ Independently checks:
 1. Exact symbolic/algebraic identities (Gibbs dividing-surface ratios, Lipowsky
    toy-model solution, coupled SG+CW fluctuation matrix, kinetic steady-state
    condition, CSF continuity at xi = omega_0).
-2. Certified Arb (python-flint 160-bit) non-retarded DLP Hamaker constants with
-   rigorous O(N^-3) tail bounds across Hayashi, Heller, DFT, and Fiedler2020xIce.
-3. Exact retarded DLP Hamaker checkpoints, zero crossings h*, and 40-dps mpmath
-   cross-verification of the Fresnel-mode Matsubara integral.
-4. Kramers-Kronig spot check for the Lorentz+CSF dielectric ansatz (arXiv:2205.04078v2).
+2. High-precision numerical estimates for non-retarded DLP Hamaker constants:
+   160-bit Arb (python-flint) partial sums with extrapolated high-frequency tails
+   across Hayashi, Heller, and DFT (not proven enclosures), plus IEEE-754 float
+   partial sum to N=10,000 for Fiedler2020xIce (whose Debye terms decay as 1/xi).
+3. Retarded DLP Hamaker checkpoints, ordinary-quadrature zero crossings h* for
+   ALL five models (Hayashi-CSF, Hayashi-KK, Heller, DFT, Fiedler2020xIce, plus
+   Hayashi w/i/a), and 40-dps mpmath cross-check of the n=1 mode at 760 nm.
+4. Full spline-based Kramers-Kronig causality check for the Lorentz+CSF ansatz
+   (arXiv:2205.04078v2), recomputing A_iwa_kk, min(eps_w - eps_i), peak deviations,
+   and retarded zero crossing h*_kk from scratch.
 5. UV-perturbation sign-reversal thresholds and uniaxial birefringence anisotropy bound.
-6. Murphy-Koop (2005) triple-point consistency, minimal/retarded/TIP4P-Ice equilibrium
-   curves, apparent exponent crossover, sharp-kink LJ comparison, probe-transfer biases,
-   Wettlaufer impurity and exact nonlinear 1:1 Poisson-Boltzmann double-layer bounds
-   (Jacobi elliptic solution cross-checked by DOP853 ODE shooting), and Baran et al. (2025)
-   Table I check.
+6. Murphy-Koop (2005) triple-point consistency, minimal/retarded (+ barrier)/DFT
+   spinodal/TIP4P-Ice equilibrium curves, full 8-point crossover table, sharp-kink
+   LJ comparison, probe-transfer biases (incl. AFM Kelvin & Wettlaufer impurity),
+   exact nonlinear 1:1 Poisson-Boltzmann double-layer bounds (Jacobi elliptic solution
+   cross-checked by DOP853 ODE shooting), and Baran et al. (2025) Table I check.
 7. Manifest SHA-256 verification (when manifest.json is present).
 
 Emits SUMMARY_JSON line and writes summary.json.
@@ -32,6 +37,7 @@ import mpmath as mp
 import numpy as np
 from flint import arb, ctx as arb_ctx
 from scipy import integrate, optimize
+from scipy.interpolate import CubicSpline
 
 ROOT = Path(__file__).resolve().parent
 
@@ -230,7 +236,7 @@ def hamaker_nr_float(e1_fn, em_fn, e2_fn, T: float = T_TP, N_sum: int = 8000) ->
 
 
 def hamaker_nr_arb(e1_fn, em_fn, e2_fn, T: float = T_TP, N_sum: int = 2500) -> tuple[float, float]:
-    """Fast certified Arb enclosure with conservative tail bound (160-bit)."""
+    """160-bit Arb partial sum with extrapolated high-frequency tail estimate (not a proven enclosure)."""
     arb_ctx.prec = 160
     kB_a = arb("1.380649e-23")
     eV_a = arb("1.602176634e-19")
@@ -526,7 +532,7 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
     if abs(r_sl_c - r_lv_c) > 1e-12:
         raise ValueError("Corrected kinetic steady-state identity failed")
 
-    # 2. Certified Arb non-retarded Hamaker checks
+    # 2. High-precision non-retarded Hamaker numerical estimates (Arb partial sum + extrapolated tail)
     ew_hay_a = lambda xi: eps_csf_arb(xi, HAYASHI_PARAMS, (8,), 7.7, 0.1, EPS0_W)
     ew_hel_a = lambda xi: eps_csf_arb(xi, HELLER_PARAMS, (7, 8, 9, 10), 7.7, 500.0, EPS0_W)
     ei_lm_a = lambda xi: eps_csf_arb(xi, ICE_PARAMS, (7, 8, 9), 8.1, 0.1, EPS0_I)
@@ -542,20 +548,23 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
         ("dft_273.15_iwa", di_a, dw_a, ea_a, T_0C),
     ]
     for key, f1, fm, f2, temp in arb_checks:
-        lo_c, hi_c = certs["nonret_arb_lo_hi_zJ"][key]
+        lo_c, hi_c = certs["nonret_arb_extrap_est_zJ"][key]
         lo_v, hi_v = hamaker_nr_arb(f1, fm, f2, T=temp, N_sum=2500)
-        # Intervals must overlap (verify.py uses N=2500 tail enclosure vs compute_heavy N=10000)
+        # Intervals must overlap (verify.py uses N=2500 extrapolated tail vs N=10000 estimate)
         if hi_v < lo_c - 5e-4 or lo_v > hi_c + 5e-4:
             raise ValueError(f"Arb Hamaker mismatch for {key}: [{lo_v:.5f}, {hi_v:.5f}] vs [{lo_c:.4f}, {hi_c:.4f}]")
 
-    # Verify Fiedler2020xIce and Hayashi 273.15 i/a/i, i/a/w in float (N=8000)
+    # Verify Fiedler2020xIce in IEEE-754 double precision (N=10000 partial sum; Debye 1/xi asymptotic decay)
     ew_hay_f = lambda xi: eps_csf_real(xi, HAYASHI_PARAMS, (8,), 7.7, 0.1, EPS0_W)
+    ew_hel_f = lambda xi: eps_csf_real(xi, HELLER_PARAMS, (7, 8, 9, 10), 7.7, 500.0, EPS0_W)
     ei_lm_f = lambda xi: eps_csf_real(xi, ICE_PARAMS, (7, 8, 9), 8.1, 0.1, EPS0_I)
+    dw_f = lambda xi: eps_csf_real(xi, DFT_WATER, (), 0.0, 1.0, EPS0_W)
+    di_f = lambda xi: eps_csf_real(xi, DFT_ICE, (), 0.0, 1.0, EPS0_I)
     ea_f = lambda xi: 1.0
     a_fie = hamaker_nr_float(ei_lm_f, eps_fiedler_real, ea_f, T=T_TP, N_sum=10000)
-    lo_f, hi_f = certs["nonret_arb_lo_hi_zJ"]["fiedler_x_iceLM_273.16_iwa"]
-    if not (lo_f - 5e-3 <= a_fie <= hi_f + 5e-3):
-        raise ValueError(f"FiedlerxIce Hamaker mismatch: {a_fie:.5f} vs [{lo_f}, {hi_f}]")
+    c_fie = certs["nonret_fiedler_float_N10000_zJ"]
+    if abs(a_fie - c_fie) > 5e-3:
+        raise ValueError(f"FiedlerxIce Hamaker mismatch: {a_fie:.5f} vs {c_fie}")
 
     # Check static n=0 Li3 vs linear
     r_waw0 = ((EPS0_W - 1.0) / (EPS0_W + 1.0)) ** 2
@@ -587,20 +596,63 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
     if abs(zc_hay - certs["retarded_zero_crossings_nm"]["hayashi"]) > 0.05:
         raise ValueError(f"Retarded Hayashi zero-crossing mismatch: {zc_hay:.3f} vs {certs['retarded_zero_crossings_nm']['hayashi']}")
 
+    zc_hel = optimize.brentq(lambda hn: hamaker_retarded(hn * 1e-9, ei_lm_f, ew_hel_f, ea_f, T=T_TP, max_n=2500), 750.0, 860.0, xtol=1e-3)
+    if abs(zc_hel - certs["retarded_zero_crossings_nm"]["heller"]) > 0.05:
+        raise ValueError(f"Retarded Heller zero-crossing mismatch: {zc_hel:.3f} vs {certs['retarded_zero_crossings_nm']['heller']}")
+
+    zc_dft = optimize.brentq(lambda hn: hamaker_retarded(hn * 1e-9, di_f, dw_f, ea_f, T=T_TP, max_n=2500), 120.0, 220.0, xtol=1e-3)
+    if abs(zc_dft - certs["retarded_zero_crossings_nm"]["dft"]) > 0.05:
+        raise ValueError(f"Retarded DFT zero-crossing mismatch: {zc_dft:.3f} vs {certs['retarded_zero_crossings_nm']['dft']}")
+
+    zc_fie = optimize.brentq(lambda hn: hamaker_retarded(hn * 1e-9, ei_lm_f, eps_fiedler_real, ea_f, T=T_TP, max_n=2500), 850.0, 960.0, xtol=1e-3)
+    if abs(zc_fie - certs["retarded_zero_crossings_nm"]["fiedler_x_iceLM"]) > 0.05:
+        raise ValueError(f"Retarded FiedlerxIce zero-crossing mismatch: {zc_fie:.3f} vs {certs['retarded_zero_crossings_nm']['fiedler_x_iceLM']}")
+
     zc_wia = optimize.brentq(lambda hn: hamaker_retarded(hn * 1e-9, ew_hay_f, ei_lm_f, ea_f, T=T_TP), 650.0, 760.0, xtol=1e-3)
     if abs(zc_wia - certs["retarded_zero_crossings_nm"]["hayashi_wia"]) > 0.05:
         raise ValueError(f"Retarded w/i/a zero-crossing mismatch: {zc_wia:.3f}")
 
-    # 4. KK spot-check at xi = 7.69 eV (near CSF cutoff 7.7 eV where deviation peaks)
-    xi_pk = 7.690829880883993
-    pts = [math.log(x) for x in [1e-4, 1e-2, 0.2, 1.0, 7.6, 7.7, 7.8, 12.0, 50.0, 1e4]]
-    kk_w = 1.0 + (2.0 / math.pi) * sum(
-        integrate.quad(lambda t: math.exp(2 * t) * eps2_csf_real_axis(math.exp(t), HAYASHI_PARAMS, (8,), 7.7, 0.1) / (math.exp(2 * t) + xi_pk * xi_pk), a, b, epsabs=1e-9, epsrel=1e-7, limit=80)[0]
-        for a, b in zip(pts[:-1], pts[1:])
-    )
-    kk_dev_w = abs(kk_w - ew_hay_f(xi_pk)) / ew_hay_f(xi_pk)
+    # 4. Full spline-based Kramers-Kronig audit of the CSF ansatz (arXiv:2205.04078v2)
+    def eps_kk_val(xi: float, params, csf_idx, w0: float, dw_v: float) -> float:
+        pts_kk = [math.log(x) for x in [1e-4, 1e-3, 1e-2, 0.05, 0.2, 0.5, 1.0, 7.6, 7.7, 7.8, 8.0, 8.1, 8.2, 10.0, 15.0, 30.0, 100.0, 1000.0, 1e5]]
+        xi2 = xi * xi
+        val = sum(
+            integrate.quad(
+                lambda t: math.exp(2 * t) * eps2_csf_real_axis(math.exp(t), params, csf_idx, w0, dw_v) / (math.exp(2 * t) + xi2),
+                a, b, epsabs=1e-10, epsrel=1e-8, limit=120,
+            )[0]
+            for a, b in zip(pts_kk[:-1], pts_kk[1:])
+        )
+        return 1.0 + (2.0 / math.pi) * val
+
+    w1_ev_kk = 2.0 * math.pi * K_B * T_TP / E_CHARGE
+    xi_pk = 52 * w1_ev_kk  # 7.69083 eV (peak on Matsubara grid)
+    kk_w_pk = eps_kk_val(xi_pk, HAYASHI_PARAMS, (8,), 7.7, 0.1)
+    kk_dev_w = abs(kk_w_pk - ew_hay_f(xi_pk)) / ew_hay_f(xi_pk)
     if abs(kk_dev_w - certs["kk_audit"]["max_rel_err_water"]) > 5e-4:
         raise ValueError(f"KK peak violation mismatch: {kk_dev_w:.5f} vs {certs['kk_audit']['max_rel_err_water']}")
+
+    kk_i_8p1 = eps_kk_val(8.1, ICE_PARAMS, (7, 8, 9), 8.1, 0.1)
+    kk_dev_i_8p1 = abs(kk_i_8p1 - ei_lm_f(8.1)) / ei_lm_f(8.1)
+    if abs(kk_dev_i_8p1 - certs["kk_audit"]["max_rel_err_ice_8p1eV"]) > 5e-4:
+        raise ValueError(f"KK ice 8.1eV violation mismatch: {kk_dev_i_8p1:.5f} vs {certs['kk_audit']['max_rel_err_ice_8p1eV']}")
+
+    xi_nodes = np.geomspace(w1_ev_kk, 2000 * w1_ev_kk, 60)
+    ew_kk_nodes = np.array([eps_kk_val(float(x), HAYASHI_PARAMS, (8,), 7.7, 0.1) for x in xi_nodes])
+    ei_kk_nodes = np.array([eps_kk_val(float(x), ICE_PARAMS, (7, 8, 9), 8.1, 0.1) for x in xi_nodes])
+    ew_kk_spl = CubicSpline(np.log(xi_nodes), ew_kk_nodes)
+    ei_kk_spl = CubicSpline(np.log(xi_nodes), ei_kk_nodes)
+    ew_kk_fn = lambda xi: EPS0_W if xi == 0.0 else (float(ew_kk_spl(math.log(xi))) if w1_ev_kk <= xi <= 2000 * w1_ev_kk else ew_hay_f(xi))
+    ei_kk_fn = lambda xi: EPS0_I if xi == 0.0 else (float(ei_kk_spl(math.log(xi))) if w1_ev_kk <= xi <= 2000 * w1_ev_kk else ei_lm_f(xi))
+    a_iwa_kk = hamaker_nr_float(ei_kk_fn, ew_kk_fn, ea_f, T=T_TP, N_sum=10000)
+    if abs(a_iwa_kk - certs["kk_audit"]["A_iwa_kk_zJ"]) > 1e-3:
+        raise ValueError(f"KK Hamaker A_iwa mismatch: {a_iwa_kk:.5f} vs {certs['kk_audit']['A_iwa_kk_zJ']}")
+    kk_min_diff = min(ew_kk_fn(n * w1_ev_kk) - ei_kk_fn(n * w1_ev_kk) for n in range(1, 301))
+    if abs(kk_min_diff - certs["kk_audit"]["min_eps_diff_n1_300"]) > 5e-4:
+        raise ValueError(f"KK min eps diff mismatch: {kk_min_diff:.5f}")
+    zc_kk = optimize.brentq(lambda hn: hamaker_retarded(hn * 1e-9, ei_kk_fn, ew_kk_fn, ea_f, T=T_TP, max_n=2500), 720.0, 830.0, xtol=1e-3)
+    if abs(zc_kk - certs["kk_audit"]["zero_crossing_kk_nm"]) > 0.1:
+        raise ValueError(f"KK zero-crossing mismatch: {zc_kk:.3f} vs {certs['kk_audit']['zero_crossing_kk_nm']}")
 
     # 5. UV flip symmetric threshold + uniaxial birefringence bound
     def sym_flip_fn(f: float) -> float:
@@ -645,10 +697,53 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
     if abs(T_eq - certs["murphy_koop_T_eq_K"]) > 1e-5:
         raise ValueError(f"Murphy-Koop triple-point mismatch: {T_eq}")
 
-    A_hay_mid = 0.5 * sum(certs["nonret_arb_lo_hi_zJ"]["hayashi_273.16_iwa"])
+    A_hay_mid = 0.5 * sum(certs["nonret_arb_extrap_est_zJ"]["hayashi_273.16_iwa"])
+    A_dft_mid = 0.5 * sum(certs["nonret_arb_extrap_est_zJ"]["dft_273.15_iwa"])
     mh = solve_minimal(B_LM, KAP_LM, A_hay_mid)
     if abs(mh["h_e_nm"] - certs["minimal_hayashi_tp"]["h_e_nm"]) > 1e-3 or abs(mh["p_sp_over_pwv"] - certs["minimal_hayashi_tp"]["p_sp_over_pwv"]) > 1e-5:
         raise ValueError(f"Minimal Hayashi mismatch: {mh}")
+
+    # DFT minimal model & spinodal recomputed from scratch
+    mdft = solve_minimal(B_LM, KAP_LM, A_dft_mid)
+    if (
+        abs(mdft["h_e_nm"] - certs["minimal_dft"]["h_e_nm"]) > 1e-3
+        or abs(mdft["p_sp_over_pwv"] - certs["minimal_dft"]["p_sp_over_pwv"]) > 1e-5
+        or abs(mdft["dT_sp_mK"] - certs["minimal_dft"]["dT_sp_mK"]) > 0.05
+    ):
+        raise ValueError(f"Minimal DFT mismatch: {mdft}")
+
+    # Retarded minimal model + far-field barrier recomputed via spline of retarded A_iwa(h)
+    h_grid_nm = np.geomspace(0.3, 20000.0, 45)
+    a_hay_grid = np.array([hamaker_retarded(float(h) * 1e-9, ei_lm_f, ew_hay_f, ea_f, T=T_TP, max_n=2500) * 1e-21 for h in h_grid_nm])
+    a_hay_spl = CubicSpline(np.log(h_grid_nm * 1e-9), a_hay_grid)
+    g_ret_fn = lambda h: B_LM * math.exp(-KAP_LM * h) - float(a_hay_spl(math.log(h))) / (12.0 * math.pi * h * h)
+    pi_ret_fn = lambda h: B_LM * KAP_LM * math.exp(-KAP_LM * h) - float(a_hay_spl(math.log(h))) / (6.0 * math.pi * h ** 3) + (float(a_hay_spl(math.log(h), 1)) / h) / (12.0 * math.pi * h * h)
+    he_ret_m = optimize.brentq(pi_ret_fn, 0.8e-9, 2.0e-9, xtol=1e-16)
+    g_he_ret_mJm2 = g_ret_fn(he_ret_m) * 1e3
+    th_ret_deg = math.degrees(math.acos(max(-1.0, min(1.0, 1.0 + g_ret_fn(he_ret_m) / GAMMA_LV))))
+    h_bar_m = optimize.brentq(pi_ret_fn, 500e-9, 5000e-9, xtol=1e-13)
+    g_bar_nJm2 = g_ret_fn(h_bar_m) * 1e9
+    mr_c = certs["minimal_retarded_hayashi_tp"]
+    if abs(he_ret_m * 1e9 - mr_c["h_e_nm"]) > 1e-4 or abs(th_ret_deg - mr_c["theta_deg"]) > 1e-3 or abs(g_he_ret_mJm2 - mr_c["g_he_mJm2"]) > 1e-4:
+        raise ValueError(f"Retarded minimal Hayashi mismatch: he={he_ret_m*1e9:.6f}, th={th_ret_deg:.5f}, g={g_he_ret_mJm2:.6f}")
+    if abs(h_bar_m * 1e9 - mr_c["h_barrier_nm"]) > 0.5 or abs(g_bar_nJm2 - mr_c["g_barrier_nJm2"]) > 1e-5:
+        raise ValueError(f"Retarded barrier mismatch: h_bar={h_bar_m*1e9:.3f}, g_bar={g_bar_nJm2:.6f}")
+
+    # Full 8-point crossover table (beta_eff = -d ln h / d ln |dT|)
+    def h_of_T_min(dT_val: float) -> float:
+        T_v = T_TP - dT_val
+        dp_v = -RHO_L_NUM * K_B * T_v * math.log(p_ice_mk(T_v) / p_liq_mk(T_v))
+        return optimize.brentq(lambda h: B_LM * KAP_LM * math.exp(-KAP_LM * h) - (A_hay_mid * 1e-21) / (6.0 * math.pi * h ** 3) - dp_v, 0.2155e-9, mh["h_e_nm"] * 1e-9, xtol=1e-16)
+
+    crossover_computed: dict[str, float] = {}
+    for dT_v in [50.0, 20.0, 10.0, 1.0, 0.1, 0.01, 0.001, 0.0001]:
+        h_v = h_of_T_min(dT_v)
+        eps_t = dT_v * 1e-3
+        beta_v = -dT_v / h_v * (h_of_T_min(dT_v + eps_t) - h_of_T_min(dT_v - eps_t)) / (2.0 * eps_t)
+        crossover_computed[str(dT_v)] = beta_v
+    for dT_k, beta_ref in certs["crossover_beta_eff"].items():
+        if abs(crossover_computed[dT_k] - beta_ref) > 5e-4:
+            raise ValueError(f"Crossover beta_eff mismatch at dT={dT_k}: {crossover_computed[dT_k]:.6f} vs {beta_ref}")
 
     bmap = {r[0]: (r[1], r[2]) for r in TIP4P_BASAL}
     pmap = {r[0]: (r[1], r[2]) for r in TIP4P_PRISM}
@@ -692,6 +787,13 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
     sig_5s = 0.1 / (5.0 * math.sqrt(2.0))
     if abs(sig_5s - certs["facet_max_sigma_0p1nm_5sig_nm"]) > 1e-5:
         raise ValueError("Facet 5-sigma power budget mismatch")
+    T_m1 = T_TP - 1.0
+    afm_rK_1K_nm = GAMMA_LV / (RHO_L_NUM * K_B * T_m1 * math.log(p_liq_mk(T_m1) / p_ice_mk(T_m1))) * 1e9
+    if abs(afm_rK_1K_nm - certs["afm_kelvin_rK_1K_nm"]) > 1e-2:
+        raise ValueError(f"AFM Kelvin radius mismatch: {afm_rK_1K_nm:.4f}")
+    wett_0p1_0p01K_nm = R_GAS * T_TP ** 2 * 0.1e-6 / ((RHO_L_MASS / M_H2O) * DH_FUS_MOL * 0.01) * 1e9
+    if abs(wett_0p1_0p01K_nm - certs["wettlaufer_h_0p1umol_0p01K_nm"]) > 1e-2:
+        raise ValueError(f"Wettlaufer impurity thickness mismatch: {wett_0p1_0p01K_nm:.4f}")
 
     # Exact nonlinear 1:1 Poisson-Boltzmann double-layer bounds (pure water, K_w = 1.14e-15 M^2)
     dl_c = certs["dl_nl_pb_pure_water"]
@@ -752,10 +854,11 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
     manifest_ok = verify_manifest(ROOT) if check_manifest else 0
 
     summary = {
-        "afm_kelvin_rK_1K_nm": round(certs["afm_kelvin_rK_1K_nm"], 3),
+        "afm_kelvin_rK_1K_nm": round(afm_rK_1K_nm, 3),
         "biref_dA_over_A_iso0": round(biref_frac, 6),
         "biref_dh_bp_nm": round(solve_minimal(B_LM, KAP_LM, certs["birefringence"]["iso_static_A_basal_zJ"])["h_e_nm"] - solve_minimal(B_LM, KAP_LM, certs["birefringence"]["iso_static_A_prism_zJ"])["h_e_nm"], 6),
         "claim_type": "partial_result",
+        "crossover_beta_eff_20K_1K_0p1mK": [round(crossover_computed["20.0"], 5), round(crossover_computed["1.0"], 5), round(crossover_computed["0.0001"], 6)],
         "dl_lin_dh_ys_10nm": round(pb_10s["ys_lin"], 2),
         "dl_lin_dh_ys_2nm": round(pb_2s["ys_lin"], 2),
         "dl_nl_pb_10nm_asym_mCm2": round(pb_10a["sigma_mCm2"], 4),
@@ -770,29 +873,36 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
         "facet_max_sig_0p1nm_5sig_nm": round(sig_5s, 5),
         "gibbs_ratio_li_lv": round(ratio_li_lv, 6),
         "gibbs_zG_over_hint": round(zG_ratio, 6),
-        "kk_A_iwa_zJ": certs["kk_audit"]["A_iwa_kk_zJ"],
+        "kk_A_iwa_zJ": round(a_iwa_kk, 4),
+        "kk_max_rel_err_i_8p1eV": round(kk_dev_i_8p1, 5),
         "kk_max_rel_err_w": round(kk_dev_w, 5),
-        "kk_zero_crossing_nm": certs["kk_audit"]["zero_crossing_kk_nm"],
+        "kk_zero_crossing_nm": round(zc_kk, 2),
+        "minimal_dft_dT_sp_mK": round(mdft["dT_sp_mK"], 3),
+        "minimal_dft_he_nm": round(mdft["h_e_nm"], 4),
+        "minimal_dft_psp_ratio": round(mdft["p_sp_over_pwv"], 6),
         "minimal_hayashi_dT_sp_mK": round(mh["dT_sp_mK"], 3),
         "minimal_hayashi_g_mJm2": round(mh["g_he_mJm2"], 4),
         "minimal_hayashi_he_nm": round(mh["h_e_nm"], 4),
         "minimal_hayashi_psp_ratio": round(mh["p_sp_over_pwv"], 6),
         "minimal_hayashi_theta_deg": round(mh["theta_deg"], 3),
-        "minimal_retarded_he_nm": certs["minimal_retarded_hayashi_tp"]["h_e_nm"],
-        "minimal_retarded_theta_deg": round(certs["minimal_retarded_hayashi_tp"]["theta_deg"], 3),
+        "minimal_retarded_g_bar_pJm2": round(g_bar_nJm2 * 1e3, 4),
+        "minimal_retarded_g_mJm2": round(g_he_ret_mJm2, 4),
+        "minimal_retarded_h_bar_nm": round(h_bar_m * 1e9, 2),
+        "minimal_retarded_he_nm": round(he_ret_m * 1e9, 5),
+        "minimal_retarded_theta_deg": round(th_ret_deg, 3),
         "mk_T_eq_K": round(T_eq, 6),
-        "nonret_dft_iwa_zJ": round(0.5 * sum(certs["nonret_arb_lo_hi_zJ"]["dft_273.15_iwa"]), 4),
+        "nonret_dft_iwa_zJ": round(A_dft_mid, 4),
         "nonret_fiedler_iwa_zJ": round(a_fie, 4),
         "nonret_hayashi_iwa_zJ": round(A_hay_mid, 4),
-        "nonret_hayashi_waw_zJ": round(0.5 * sum(certs["nonret_arb_lo_hi_zJ"]["hayashi_273.15_waw"]), 4),
-        "nonret_hayashi_wia_zJ": round(0.5 * sum(certs["nonret_arb_lo_hi_zJ"]["hayashi_273.15_wia"]), 4),
-        "nonret_heller_iwa_zJ": round(0.5 * sum(certs["nonret_arb_lo_hi_zJ"]["heller_273.16_iwa"]), 4),
+        "nonret_hayashi_waw_zJ": round(0.5 * sum(certs["nonret_arb_extrap_est_zJ"]["hayashi_273.15_waw"]), 4),
+        "nonret_hayashi_wia_zJ": round(0.5 * sum(certs["nonret_arb_extrap_est_zJ"]["hayashi_273.15_wia"]), 4),
+        "nonret_heller_iwa_zJ": round(0.5 * sum(certs["nonret_arb_extrap_est_zJ"]["heller_273.16_iwa"]), 4),
         "problem": "PC-001240",
         "retarded_mp_rel_err": f"{mp_err:.3e}",
-        "retarded_zc_dft_nm": certs["retarded_zero_crossings_nm"]["dft"],
-        "retarded_zc_fiedler_nm": certs["retarded_zero_crossings_nm"]["fiedler_x_iceLM"],
+        "retarded_zc_dft_nm": round(zc_dft, 2),
+        "retarded_zc_fiedler_nm": round(zc_fie, 2),
         "retarded_zc_hayashi_nm": round(zc_hay, 2),
-        "retarded_zc_heller_nm": certs["retarded_zero_crossings_nm"]["heller"],
+        "retarded_zc_heller_nm": round(zc_hel, 2),
         "retarded_zc_wia_nm": round(zc_wia, 2),
         "static_waw_li3_vs_lin_zJ": [round(s_li3, 4), round(s_lin, 4)],
         "tip4p_basal_hay_mins_nm": [round(x, 4) for x in bm],
@@ -800,7 +910,7 @@ def run_verification(certs: dict[str, Any], check_manifest: bool = True) -> dict
         "tip4p_fs_rms_bp_nm": [round(fs_b, 5), round(fs_p, 5)],
         "tip4p_prism_hay_min_nm": round(pm[0], 4),
         "uv_sym_flip_frac": round(sf, 5),
-        "wettlaufer_0p1_0p01K_nm": round(certs["wettlaufer_impurity_nm"] if "wettlaufer_impurity_nm" in certs else certs["wettlaufer_h_0p1umol_0p01K_nm"], 3),
+        "wettlaufer_0p1_0p01K_nm": round(wett_0p1_0p01K_nm, 3),
     }
     return summary
 
@@ -813,6 +923,7 @@ def main() -> None:
     print(f"NONRET_IWA_ZJ hayashi={summary['nonret_hayashi_iwa_zJ']} heller={summary['nonret_heller_iwa_zJ']} dft={summary['nonret_dft_iwa_zJ']} fiedler={summary['nonret_fiedler_iwa_zJ']} kk={summary['kk_A_iwa_zJ']}")
     print(f"RETARDED_ZC_NM hayashi={summary['retarded_zc_hayashi_nm']} kk={summary['kk_zero_crossing_nm']} heller={summary['retarded_zc_heller_nm']} dft={summary['retarded_zc_dft_nm']} fiedler={summary['retarded_zc_fiedler_nm']} wia={summary['retarded_zc_wia_nm']}")
     print(f"MINIMAL_HAYASHI he={summary['minimal_hayashi_he_nm']}nm g={summary['minimal_hayashi_g_mJm2']}mJ/m2 theta={summary['minimal_hayashi_theta_deg']}deg p_sp={summary['minimal_hayashi_psp_ratio']} dT_sp={summary['minimal_hayashi_dT_sp_mK']}mK")
+    print(f"MINIMAL_RETARDED he={summary['minimal_retarded_he_nm']}nm g={summary['minimal_retarded_g_mJm2']}mJ/m2 theta={summary['minimal_retarded_theta_deg']}deg h_bar={summary['minimal_retarded_h_bar_nm']}nm g_bar={summary['minimal_retarded_g_bar_pJm2']}pJ/m2  DFT_SPIN he={summary['minimal_dft_he_nm']}nm dT_sp={summary['minimal_dft_dT_sp_mK']}mK")
     print(f"TIP4P_COUPLED basal_mins={summary['tip4p_basal_hay_mins_nm']}nm prism_min={summary['tip4p_prism_hay_min_nm']}nm raw_diff={summary['tip4p_facet_diff_mean_nm']}nm")
     print(f"UV_SYM_FLIP={summary['uv_sym_flip_frac']}  BIREF_dA/A={summary['biref_dA_over_A_iso0']}  BIREF_dh={summary['biref_dh_bp_nm']}nm")
     print(f"NL_PB_SYM_mCm2 2nm={summary['dl_nl_pb_2nm_sym_mCm2']} 10nm={summary['dl_nl_pb_10nm_sym_mCm2']} unbind={summary['dl_nl_pb_unbind_sym_mCm2']} (lin_ys={summary['dl_lin_dh_ys_2nm']},{summary['dl_lin_dh_ys_10nm']}, ode_err={summary['dl_nl_pb_ode_rel_err']})")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""20/20 adversarial tamper suite for PC-1240 verifier and manifest.
+"""23/23 adversarial tamper suite for PC-1240 verifier and manifest.
 
 Each test mutates a single certificate, physical parameter, or manifest entry
 and asserts BOTH rejection AND an exact expected error substring.
@@ -50,24 +50,24 @@ def main() -> None:
         V.run_verification(c, False)
     expect_err("03_gibbs_zG", t03, "Gibbs dividing-plane ratio mismatch")
 
-    # 4. Corrupt certified Arb Hayashi i/w/a Hamaker constant
+    # 4. Corrupt Arb Hayashi i/w/a Hamaker estimate
     def t04():
         c = copy.deepcopy(certs)
-        c["nonret_arb_lo_hi_zJ"]["hayashi_273.16_iwa"] = [-1.5, -1.4]
+        c["nonret_arb_extrap_est_zJ"]["hayashi_273.16_iwa"] = [-1.5, -1.4]
         V.run_verification(c, False)
     expect_err("04_arb_hayashi_iwa", t04, "Arb Hamaker mismatch for hayashi_273.16_iwa")
 
-    # 5. Corrupt certified Arb DFT i/w/a Hamaker constant
+    # 5. Corrupt Arb DFT i/w/a Hamaker estimate
     def t05():
         c = copy.deepcopy(certs)
-        c["nonret_arb_lo_hi_zJ"]["dft_273.15_iwa"] = [9.50, 9.55]
+        c["nonret_arb_extrap_est_zJ"]["dft_273.15_iwa"] = [9.50, 9.55]
         V.run_verification(c, False)
     expect_err("05_arb_dft_iwa", t05, "Arb Hamaker mismatch for dft_273.15_iwa")
 
-    # 6. Corrupt Fiedler2020 x Ice-LM Hamaker constant
+    # 6. Corrupt Fiedler2020 x Ice-LM Hamaker estimate (IEEE-754 float N=10000)
     def t06():
         c = copy.deepcopy(certs)
-        c["nonret_arb_lo_hi_zJ"]["fiedler_x_iceLM_273.16_iwa"] = [7.8, 7.9]
+        c["nonret_fiedler_float_N10000_zJ"] = 7.85
         V.run_verification(c, False)
     expect_err("06_fiedler_iwa", t06, "FiedlerxIce Hamaker mismatch")
 
@@ -167,7 +167,28 @@ def main() -> None:
         V.run_verification(c, False)
     expect_err("20_nl_pb_10nm_regression", t20, "Nonlinear PB 10nm sym charge mismatch")
 
-    print("TAMPER_TESTS_REJECTED=20/20")
+    # 21. Reject corrupt DFT retarded zero-crossing h*
+    def t21():
+        c = copy.deepcopy(certs)
+        c["retarded_zero_crossings_nm"]["dft"] = 500.0
+        V.run_verification(c, False)
+    expect_err("21_retarded_zc_dft", t21, "Retarded DFT zero-crossing mismatch")
+
+    # 22. Reject corrupt KK retarded zero-crossing h*
+    def t22():
+        c = copy.deepcopy(certs)
+        c["kk_audit"]["zero_crossing_kk_nm"] = 999.0
+        V.run_verification(c, False)
+    expect_err("22_kk_zc", t22, "KK zero-crossing mismatch")
+
+    # 23. Reject corrupt retarded minimal-model equilibrium h_e
+    def t23():
+        c = copy.deepcopy(certs)
+        c["minimal_retarded_hayashi_tp"]["h_e_nm"] = 1.50
+        V.run_verification(c, False)
+    expect_err("23_retarded_min_he", t23, "Retarded minimal Hayashi mismatch")
+
+    print("TAMPER_TESTS_REJECTED=23/23")
 
 
 if __name__ == "__main__":
